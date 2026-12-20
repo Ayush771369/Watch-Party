@@ -175,7 +175,7 @@ async def room_websocket(websocket: WebSocket, room_id: str):
             # Validate nickname length (V2 Phase 1: min 1, max 24)
             if not nickname:
                 await websocket.send_json({
-                    "type": "error",
+                    "type": "nickname_error",
                     "message": "Nickname cannot be empty.",
                 })
                 nickname = None
@@ -184,7 +184,7 @@ async def room_websocket(websocket: WebSocket, room_id: str):
 
             if len(nickname) > 24:
                 await websocket.send_json({
-                    "type": "error",
+                    "type": "nickname_error",
                     "message": "Nickname must be at most 24 characters.",
                 })
                 nickname = None
@@ -195,7 +195,7 @@ async def room_websocket(websocket: WebSocket, room_id: str):
             normalized = _normalize_nickname(nickname)
             if normalized in room_data["nicknames"]:
                 await websocket.send_json({
-                    "type": "error",
+                    "type": "nickname_error",
                     "message": f"Nickname '{nickname}' is already taken. Please choose another.",
                 })
                 nickname = None
