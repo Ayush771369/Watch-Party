@@ -270,3 +270,251 @@ def test_websocket_nickname_duplicate_rejected(client, db_session):
             pass
     finally:
         _cleanup_test_room(room_id, video_id)
+
+
+def _register_nickname(ws, nickname: str) -> None:
+    """Complete the nickname handshake: consume request_nickname, send nickname, expect acceptance."""
+    ws.receive_json()  # request_nickname
+    ws.send_text(json.dumps({"type": "nickname", "nickname": nickname}))
+    accepted = ws.receive_json()
+    assert accepted["type"] == "nickname_accepted"
+    assert accepted["nickname"] == nickname
+
+
+def _room_data_for(room_id: str):
+    """Return the in-memory room_data dict for a room, or None if absent."""
+    from app.routers.ws import _room_data
+
+    return _room_data.get(room_id)
+
+
+def test_websocket_participant_cleanup_on_registered_disconnect(client, db_session):
+    """Registered participant disconnect: nickname + participant removed from _room_data."""
+    from app.routers.ws import _connections
+
+    room_id = "ws-cleanup-reg-room"
+    video_id = "ws-cleanup-reg-video"
+    host_secret = "cleanup-reg-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    try:
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws:
+                _authenticate_host(ws, room_id, host_secret)
+                _register_nickname(ws, "Alice")
+
+                # While connected: nickname and participant are registered.
+                rd = _room_data_for(room_id)
+                assert rd is not None
+                assert "alice" in rd["nicknames"]
+                assert len(rd["participants"]) == 1
+                assert room_id in _connections
+                assert len(_connections[room_id]) == 1
+        except WebSocketDisconnect:
+            pass
+
+        # After disconnect: nickname and participant entries removed.
+        rd = _room_data_for(room_id)
+        assert rd is not None
+        assert "alice" not in rd["nicknames"]
+        assert len(rd["participants"]) == 0
+        assert room_id not in _connections or len(_connections[room_id]) == 0
+    finally:
+        _cleanup_test_room(room_id, video_id)
+
+
+def test_websocket_participant_left_broadcast_to_remaining_client(client, db_session):
+    """When one participant disconnects, the remaining client receives participant_left."""
+    room_id = "ws-left-bcast-room"
+    video_id = "ws-left-bcast-video"
+    host_secret = "left-bcast-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    try:
+        # Client 1: host "Alice"
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws1:
+                _authenticate_host(ws1, room_id, host_secret)
+                _register_nickname(ws1, "Alice")
+
+                # Client 2: viewer "Bob" (separate context manager nested inside ws1's)
+                try:
+                    with client.websocket_connect(f"/ws/{room_id}") as ws2:
+                        # Viewer: no host secret -> backend allows viewer access.
+                        ws2.receive_json()  # state_sync
+                        ws2.receive_json()  # chat_history
+                        ws2.send_text(json.dumps({}))
+                        auth_response = ws2.receive_json()
+                        assert auth_response["type"] == "auth_response"
+                        assert auth_response["role"] == "viewer"
+                        _register_nickname(ws2, "Bob")
+
+                        # Both registered: participants list has Alice + Bob.
+                        rd = _room_data_for(room_id)
+                        assert len(rd["nicknames"]) == 2
+                        assert len(rd["participants"]) == 2
+
+                        # Now disconnect client 1 (exit its context manager).
+                        # The outer `with` for ws1 closes when this inner block ends.
+                        pass
+                except WebSocketDisconnect:
+                    pass
+
+                # After ws1's block exited, ws2 should receive participant_left for Alice.
+                left_msg = ws2.receive_json()
+                assert left_msg["type"] == "participant_left"
+                assert left_msg["nickname"] == "Alice"
+
+                # ws2's own registration is intact.
+                rd = _room_data_for(room_id)
+                assert "alice" not in rd["nicknames"]
+                assert "bob" in rd["nicknames"]
+                assert len(rd["participants"]) == 1
+                assert rd["participants"][0]["nickname"] == "Bob"
+        except WebSocketDisconnect:
+            pass
+    finally:
+        _cleanup_test_room(room_id, video_id)
+
+
+def test_websocket_unregistered_disconnect_no_cleanup(client, db_session):
+    """Client disconnecting before registering a nickname causes no cleanup or broadcast."""
+    from app.routers.ws import _connections
+
+    room_id = "ws-unreg-room"
+    video_id = "ws-unreg-video"
+    host_secret = "unreg-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    try:
+        # Keep ws1 (Alice) connected while ws2 connects unregistered and disconnects.
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws1:
+                _authenticate_host(ws1, room_id, host_secret)
+                _register_nickname(ws1, "Alice")
+
+                # Alice is registered and connected.
+                rd = _room_data_for(room_id)
+                assert rd is not None
+                assert "alice" in rd["nicknames"]
+                assert len(rd["participants"]) == 1
+
+                # Second client authenticates but disconnects before sending a nickname.
+                try:
+                    with client.websocket_connect(f"/ws/{room_id}") as ws2:
+                        ws2.receive_json()  # state_sync
+                        ws2.receive_json()  # chat_history
+                        ws2.send_text(json.dumps({}))
+                        ws2.receive_json()  # auth_response
+                        # Disconnect now without completing nickname setup.
+                except WebSocketDisconnect:
+                    pass
+
+                # Alice's registration is untouched; no stray entries for the unregistered socket.
+                rd = _room_data_for(room_id)
+                assert "alice" in rd["nicknames"]
+                assert len(rd["participants"]) == 1
+                assert room_id in _connections
+                assert len(_connections[room_id]) == 1
+        except WebSocketDisconnect:
+            pass
+
+        # After ws1 disconnects too, connections are cleared.
+        assert room_id not in _connections or len(_connections[room_id]) == 0
+    finally:
+        _cleanup_test_room(room_id, video_id)
+
+
+def test_websocket_multi_connection_disconnect_does_not_affect_others(client, db_session):
+    """One of multiple connections disconnecting leaves the others intact."""
+    from app.routers.ws import _connections
+
+    room_id = "ws-multi-room"
+    video_id = "ws-multi-video"
+    host_secret = "multi-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    try:
+        ws_sockets = []
+        nicknames = ["Alice", "Bob", "Charlie"]
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws1:
+                _authenticate_host(ws1, room_id, host_secret)
+                _register_nickname(ws1, "Alice")
+                ws_sockets.append(ws1)
+
+                with client.websocket_connect(f"/ws/{room_id}") as ws2:
+                    _authenticate_host(ws2, room_id, host_secret)
+                    _register_nickname(ws2, "Bob")
+                    ws_sockets.append(ws2)
+
+                    with client.websocket_connect(f"/ws/{room_id}") as ws3:
+                        _authenticate_host(ws3, room_id, host_secret)
+                        _register_nickname(ws3, "Charlie")
+                        ws_sockets.append(ws3)
+
+                        rd = _room_data_for(room_id)
+                        assert len(rd["nicknames"]) == 3
+                        assert len(rd["participants"]) == 3
+                        assert len(_connections[room_id]) == 3
+
+                        # Disconnect Bob (middle connection) only.
+                        ws2.close()
+
+                        # Alice and Charlie remain; Bob is gone.
+                        rd = _room_data_for(room_id)
+                        assert "alice" in rd["nicknames"]
+                        assert "charlie" in rd["nicknames"]
+                        assert "bob" not in rd["nicknames"]
+                        assert len(rd["participants"]) == 2
+                        assert len(_connections[room_id]) == 2
+
+                        # Alice and Charlie receive participant_left for Bob.
+                        left_alice = ws_sockets[0].receive_json()
+                        assert left_alice["type"] == "participant_left"
+                        assert left_alice["nickname"] == "Bob"
+
+                        left_charlie = ws_sockets[2].receive_json()
+                        assert left_charlie["type"] == "participant_left"
+                        assert left_charlie["nickname"] == "Bob"
+        except WebSocketDisconnect:
+            pass
+    finally:
+        _cleanup_test_room(room_id, video_id)
+
+
+def test_websocket_reconnect_same_nickname_after_disconnect(client, db_session):
+    """A user can reconnect with the same nickname after disconnecting."""
+    room_id = "ws-reconnect-room"
+    video_id = "ws-reconnect-video"
+    host_secret = "reconnect-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    try:
+        # First connection registers "Alice" then disconnects.
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws1:
+                _authenticate_host(ws1, room_id, host_secret)
+                _register_nickname(ws1, "Alice")
+        except WebSocketDisconnect:
+            pass
+
+        # Nickname freed after disconnect.
+        rd = _room_data_for(room_id)
+        assert rd is not None
+        assert "alice" not in rd["nicknames"]
+        assert len(rd["participants"]) == 0
+
+        # Reconnect with the same nickname -> accepted (not duplicate).
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as ws2:
+                _authenticate_host(ws2, room_id, host_secret)
+                _register_nickname(ws2, "Alice")
+
+                rd = _room_data_for(room_id)
+                assert "alice" in rd["nicknames"]
+                assert len(rd["participants"]) == 1
+        except WebSocketDisconnect:
+            pass
+    finally:
+        _cleanup_test_room(room_id, video_id)

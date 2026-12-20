@@ -353,3 +353,41 @@ async def room_websocket(websocket: WebSocket, room_id: str):
             _connections[room_id].discard(websocket)
             if not _connections[room_id]:
                 _connections.pop(room_id, None)
+
+        # Clean up this connection's nickname and participant registration.
+        # Only entries belonging to this exact WebSocket are removed; other
+        # connections' nicknames and participants are untouched. If this socket
+        # never registered a nickname, nothing is broadcast.
+        room_data = _room_data.get(room_id)
+        if room_data:
+            nickname_to_remove = None
+            for normalized_nick, ws in list(room_data["nicknames"].items()):
+                if ws is websocket:
+                    nickname_to_remove = normalized_nick
+                    break
+
+            if nickname_to_remove is not None:
+                # Remove only this socket's nickname entry.
+                del room_data["nicknames"][nickname_to_remove]
+
+                # Remove the matching participant record (match by normalized nickname).
+                left_nickname = nickname_to_remove
+                for i, participant in enumerate(room_data["participants"]):
+                    if _normalize_nickname(participant["nickname"]) == nickname_to_remove:
+                        left_nickname = participant["nickname"]
+                        room_data["participants"].pop(i)
+                        break
+
+                # Notify remaining clients. Never let broadcast failures mask
+                # the original disconnect/exception.
+                try:
+                    await _broadcast_json(
+                        room_id,
+                        {
+                            "type": "participant_left",
+                            "nickname": left_nickname,
+                        },
+                        exclude_ws=websocket,
+                    )
+                except Exception:
+                    pass
