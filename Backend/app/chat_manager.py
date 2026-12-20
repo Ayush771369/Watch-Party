@@ -126,14 +126,14 @@ def get_chat_room(room_id: str) -> ChatRoom:
     return _rooms[room_id]
 
 
-def broadcast_chat_message(room_id: str, message: dict, exclude_ws: Optional[WebSocket] = None) -> None:
+async def broadcast_chat_message(room_id: str, message: dict, exclude_ws: Optional[WebSocket] = None) -> None:
     """Broadcast a chat message to all WebSocket connections in a room.
 
     This is a simplified broadcast for testing. In production, the router's
     _broadcast_json is used which excludes the sender by default.
     """
     from app.routers.ws import _broadcast_json
-    _broadcast_json(room_id, message, exclude_ws)
+    await _broadcast_json(room_id, message, exclude_ws)
 
 
 def cleanup_room(room_id: str) -> None:

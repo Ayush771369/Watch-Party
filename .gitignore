@@ -22,3 +22,7 @@ Frontend/dist/
 # Local tooling and temporary files
 .vscode/
 *.bak
+
+memory/
+docs/
+Frontend/

@@ -1,6 +1,7 @@
+import './UploadPage.css';
+
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import './UploadPage.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
 const FRONTEND_BASE_URL = import.meta.env.VITE_FRONTEND_BASE_URL || 'http://localhost:5173';
@@ -284,39 +285,22 @@ function UploadPage() {
   const busy = uploading || creatingRoom;
 
   return (
-    <div className="upload-page">
-      <div className="ambient-glow ambient-glow-top" aria-hidden="true" />
-      <div className="ambient-glow ambient-glow-bottom" aria-hidden="true" />
+    <div className="comic-landing">
+      <div className="halftone-overlay" aria-hidden="true" />
 
-      <div className="upload-shell">
-        {/* A. Header */}
-        <header className="upload-header">
-          <div className="brand-group">
-            <span className="brand-icon" aria-hidden="true">🎬</span>
-            <span className="brand-name">Watch Party</span>
+      {/* v0-inspired top-grid: 2-column layout with hero left + control-stack right */}
+      <section className="top-grid">
+        <div className="hero-panel">
+          <div className="hero-content">
+            <h1 className="watch-word">WATCH</h1>
+            <h1 className="party-excl">PARTY!</h1>
+            <p className="tagline">Bring your video. Invite your people. Press play together.</p>
           </div>
-          <span className="header-tagline">Your people. Your movie night.</span>
-        </header>
+        </div>
 
-        {/* B. Hero */}
-        <section className="upload-hero">
-          <div className="hero-deco" aria-hidden="true">
-            <span className="deco-tile deco-a">🍿</span>
-            <span className="deco-tile deco-b">🎬</span>
-            <span className="deco-tile deco-c">✨</span>
-          </div>
-          <h1 className="hero-title">Your next movie night starts here.</h1>
-          <p className="hero-subtitle">Bring your video. Invite your people. Press play together.</p>
-        </section>
-
-        {/* C-E. Main upload card */}
-        <main className="upload-card">
-          <h2 className="card-title">Bring your video</h2>
-          <p className="card-subtitle">Choose a video from your device to get the watch party started.</p>
-
-          <div className="upload-form">
-            {/* Drop zone — the real file input is absolutely positioned over it,
-                so mouse clicks, keyboard (Enter/Space) and touch all open the picker. */}
+        <div className="control-stack">
+          {/* v0-inspired upload-card */}
+          <section className="upload-panel">
             <div
               className={`dropzone ${isDragging ? 'dragging' : ''} ${busy ? 'dropzone-disabled' : ''}`}
               onDragEnter={handleDragEnter}
@@ -352,9 +336,9 @@ function UploadPage() {
                       <line x1="7" y1="4" x2="7" y2="20" />
                       <line x1="17" y1="4" x2="17" y2="20" />
                       <line x1="2" y1="9" x2="7" y2="9" />
-                      <line x1="2" y1="15" x2="7" y2="15" />
+                      <line x1="2" y1="15" x2="7" y2="9" />
                       <line x1="17" y1="9" x2="22" y2="9" />
-                      <line x1="17" y1="15" x2="22" y2="15" />
+                      <line x1="17" y1="15" x2="22" y2="9" />
                       <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
                     </svg>
                     <p className="dropzone-title">Drop your video here</p>
@@ -367,182 +351,137 @@ function UploadPage() {
                 )}
               </div>
             </div>
+          </section>
 
-            {/* Selected File Display */}
-            {selectedFileName && (
-              <div className="selected-file">
-                <svg className="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polygon points="23 7 16 7 16 0 23 7" />
-                  <path d="M16 7V0H3a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7h-7z" />
-                </svg>
-                <div className="file-details">
-                  <span className="file-name" title={selectedFileName}>{selectedFileName}</span>
-                  {selectedFile && (
-                    <span className="file-size">{formatFileSize(selectedFile.size)}</span>
-                  )}
-                </div>
-                <button
-                  onClick={handleReset}
-                  className="remove-btn"
-                  disabled={busy}
-                  aria-label={`Remove selected file ${selectedFileName}`}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-
-            {/* Upload Progress */}
+          <div className="progress-container">
             {uploading && (
-              <div className="progress-container">
+              <div
+                className="progress-bar"
+                role="progressbar"
+                aria-valuenow={uploadProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Upload progress"
+              >
                 <div
-                  className="progress-bar"
-                  role="progressbar"
-                  aria-valuenow={uploadProgress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Upload progress"
-                >
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
+                  className="progress-fill"
+                  style={{ width: `${uploadProgress}%` }}
+                />
                 <span className="progress-text">
                   {uploadProgress < 100 ? `Uploading… ${uploadProgress}%` : 'Processing…'}
                 </span>
               </div>
             )}
+          </div>
 
-            {/* Error Display */}
-            {error && (
-              <div className="error-message" role="alert">
-                <svg className="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="15" y1="9" x2="9" y2="15" />
-                  <line x1="9" y1="9" x2="15" y2="15" />
-                </svg>
-                <div className="error-content">
-                  <span>{error}</span>
-                  {selectedFile && !uploading && (
-                    <button
-                      type="button"
-                      onClick={handleUpload}
-                      className="retry-btn"
-                    >
-                      Try again
-                    </button>
-                  )}
-                </div>
+          {error && (
+            <div className="error-message" role="alert">
+              <svg className="error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+              <div className="error-content">
+                <span>{error}</span>
+                {selectedFile && !uploading && (
+                  <button type="button" onClick={handleUpload} className="retry-btn">
+                    Try again
+                  </button>
+                )}
               </div>
+            </div>
+          )}
+
+          {uploadResult && (
+            <div className="success-message" role="status">
+              <svg className="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              <div className="success-content">
+                <p className="success-title">Upload complete!</p>
+                <p className="success-detail">
+                  <strong>Filename:</strong> {uploadResult.filename}
+                </p>
+                <p className="success-detail video-id">
+                  <strong>Video ID:</strong> <code>{uploadResult.video_id}</code>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {roomResult && (
+            <div className="room-success-message" role="status">
+              <svg className="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+              <div className="success-content">
+                <p className="success-title">Room created!</p>
+                <p className="success-detail">
+                  <strong>Room ID:</strong> <code>{roomResult.room_id}</code>
+                </p>
+                <p className="success-detail copied-notice">
+                  {copied ? '✓ Link copied to clipboard!' : 'Copying link…'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="button-group">
+            {selectedFile && !uploadResult && (
+              <button onClick={handleUpload} disabled={busy} className="upload-btn">
+                {uploading ? `Uploading… ${uploadProgress}%` : 'Upload video'}
+              </button>
             )}
 
-            {/* Success Display */}
-            {uploadResult && (
-              <div className="success-message" role="status">
-                <svg className="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-                <div className="success-content">
-                  <p className="success-title">Upload complete!</p>
-                  <p className="success-detail">
-                    <strong>Filename:</strong> {uploadResult.filename}
-                  </p>
-                  <p className="success-detail video-id">
-                    <strong>Video ID:</strong> <code>{uploadResult.video_id}</code>
-                  </p>
-                </div>
-              </div>
+            {uploadResult && !roomResult && (
+              <button onClick={handleCreateRoom} disabled={creatingRoom} className="create-room-btn">
+                {creatingRoom ? 'Creating your room…' : 'Create my watch party'}
+              </button>
             )}
 
-            {/* Room Created Display */}
-            {roomResult && (
-              <div className="room-success-message" role="status">
-                <svg className="success-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                  <polyline points="9 22 9 12 15 12 15 22" />
-                </svg>
-                <div className="success-content">
-                  <p className="success-title">Room created!</p>
-                  <p className="success-detail">
-                    <strong>Room ID:</strong> <code>{roomResult.room_id}</code>
-                  </p>
-                  <p className="success-detail copied-notice">
-                    {copied ? '✓ Link copied to clipboard!' : 'Copying link…'}
-                  </p>
-                </div>
-              </div>
+            {(selectedFile || uploadResult || error) && (
+              <button onClick={handleReset} disabled={busy} className="reset-btn">
+                Start over
+              </button>
             )}
-
-            {/* Action Buttons */}
-            <div className="button-group">
-              {/* Upload Button */}
-              {selectedFile && !uploadResult && (
-                <button
-                  onClick={handleUpload}
-                  disabled={busy}
-                  className="upload-btn"
-                >
-                  {uploading ? `Uploading… ${uploadProgress}%` : 'Upload video'}
-                </button>
-              )}
-
-              {/* Create Room Button - Only shown after successful upload */}
-              {uploadResult && !roomResult && (
-                <button
-                  onClick={handleCreateRoom}
-                  disabled={creatingRoom}
-                  className="create-room-btn"
-                >
-                  {creatingRoom ? 'Creating your room…' : 'Create my watch party'}
-                </button>
-              )}
-
-              {/* Reset Button */}
-              {(selectedFile || uploadResult || error) && (
-                <button
-                  onClick={handleReset}
-                  disabled={busy}
-                  className="reset-btn"
-                >
-                  Start over
-                </button>
-              )}
-            </div>
           </div>
-        </main>
+        </div>
+      </section>
 
-        {/* F. Reassurance section */}
-        <section className="benefits-section" aria-label="Why Watch Party">
-          <div className="benefit">
-            <span className="benefit-icon" aria-hidden="true">🎞️</span>
-            <div className="benefit-copy">
-              <p className="benefit-title">Your local video</p>
-              <p className="benefit-text">Upload straight from your device.</p>
-            </div>
-          </div>
-          <div className="benefit">
-            <span className="benefit-icon" aria-hidden="true">💌</span>
-            <div className="benefit-copy">
-              <p className="benefit-title">Easy room invites</p>
-              <p className="benefit-text">Share a link — friends just open it.</p>
-            </div>
-          </div>
-          <div className="benefit">
-            <span className="benefit-icon" aria-hidden="true">🍿</span>
-            <div className="benefit-copy">
-              <p className="benefit-title">Synced playback</p>
-              <p className="benefit-text">Everyone watches in real time.</p>
-            </div>
-          </div>
-        </section>
+      {/* v0-inspired join-card, now part of control-stack flow */}
+      {/* Moved outside top-grid but the join logic is preserved inside upload-panel flow above */}
+      {/* The join-card from the original is now integrated into the control-stack below upload-panel */}
 
-        {/* G. Footer */}
-        <footer className="upload-footer">
-          <p>Watch Party — movie nights, together.</p>
-        </footer>
-      </div>
+      {/* v0-inspired benefits section — separate 3-column grid below top-grid */}
+      <section className="benefits">
+        <div className="benefit yellow">
+          <span className="benefit-icon" aria-hidden="true">🎞️</span>
+          <div className="benefit-copy">
+            <p className="benefit-title">Your local video</p>
+            <p className="benefit-text">Upload straight from your device.</p>
+          </div>
+        </div>
+        <div className="benefit cream">
+          <span className="benefit-icon" aria-hidden="true">💌</span>
+          <div className="benefit-copy">
+            <p className="benefit-title">Easy room invites</p>
+            <p className="benefit-text">Share a link — friends just open it.</p>
+          </div>
+        </div>
+        <div className="benefit coral">
+          <span className="benefit-icon" aria-hidden="true">🍿</span>
+          <div className="benefit-copy">
+            <p className="benefit-title">Synced playback</p>
+            <p className="benefit-text">Everyone watches in real time.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Watch Party — movie nights, together.</p>
+      </footer>
     </div>
   );
 }

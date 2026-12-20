@@ -1,286 +1,227 @@
 /* ==========================================================================
-   Watch Party — Upload Page
-   Theme: Cozy Violet / Deep Plum & Lavender with Warm Cream & Coral Accents
-   Matches RoomPage design system and tokens
+   Watch Party V2 — v0 UI Port (faithful)
+   Visual source of truth: lumina-main/app/page.tsx & app/globals.css
+   Theme: Cream comic-paper / Spider-Verse inspired (v0 design)
+   Fonts: Anton + Barlow Condensed | Colors match existing palette
    ========================================================================== */
 
+/* ---------- 0. Font Import ---------- */
+
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700;800;900&display=swap');
+
+/* ---------- 1. Design Tokens ---------- */
+
 :root {
-  --wp-bg-base: #0f0a1c;
-  --wp-bg-surface: #18112b;
-  --wp-bg-surface-hover: #22183d;
-  --wp-bg-card: rgba(28, 20, 50, 0.85);
-  --wp-bg-card-subtle: rgba(255, 255, 255, 0.03);
+  /* ---------- Color Palette ---------- */
+  --ink: #171717;
+  --cream: #F5E6CB;
+  --yellow: #FFD34E;
+  --cyan: #35BBD2;
+  --pink: #F04491;
+  --coral: #F46B4E;
 
-  --wp-border-subtle: rgba(255, 255, 255, 0.08);
-  --wp-border-accent: rgba(167, 139, 250, 0.25);
-  --wp-border-focus: #a78bfa;
+  /* ---------- Background ---------- */
+  --wp-bg-base: var(--cream);
+  --wp-bg-paper: #FFF8F0;
+  --wp-bg-surface: var(--cream);
+  --wp-bg-surface-hover: #F2E8DC;
+  --wp-bg-card: rgba(245, 230, 203, 0.9);
+  --wp-bg-card-subtle: rgba(245, 230, 203, 0.5);
 
-  --wp-lavender: #a78bfa;
-  --wp-lavender-light: #c4b5fd;
-  --wp-lavender-glow: rgba(167, 139, 250, 0.15);
+  /* ---------- Borders & Outlines ---------- */
+  --wp-border-subtle: rgba(0, 0, 0, 0.1);
+  --wp-border-accent: rgba(53, 187, 210, 0.3);
+  --wp-border-comic: 5px solid var(--ink);
+  --wp-border-comic-color: var(--ink);
 
-  --wp-coral: #fb7185;
-  --wp-coral-hover: #fda4af;
-  --wp-coral-glow: rgba(251, 113, 133, 0.2);
+  /* ---------- Text ---------- */
+  --wp-text-primary: var(--ink);
+  --wp-text-secondary: #555555;
+  --wp-text-muted: #777777;
+  --wp-text-caption: #888888;
 
-  --wp-peach: #fb923c;
-  --wp-gold: #facc15;
-  --wp-emerald: #34d399;
-  --wp-emerald-glow: rgba(52, 211, 153, 0.2);
+  /* ---------- Typography ---------- */
+  --wp-font-display: "Anton", "Barlow Condensed", "Franklin Gothic Medium", "Arial Black", sans-serif;
+  --wp-font-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
 
-  --wp-text-cream: #fdfcf7;
-  --wp-text-secondary: #c7bed9;
-  --wp-text-muted: #8b809f;
+  --wp-font-display-size: 5rem;
+  --wp-font-display-size-md: 3rem;
+  --wp-font-body-size: 1rem;
+  --wp-font-body-line-height: 1.5;
 
-  --wp-radius-sm: 8px;
-  --wp-radius-md: 14px;
-  --wp-radius-lg: 20px;
-  --wp-radius-pill: 9999px;
+  /* ---------- Shadow / Outline Styles ---------- */
+  --wp-shadow-comic-outline:
+    0 0 0 5px var(--ink),
+    0 12px 36px rgba(0, 0, 0, 0.35);
+  --wp-shadow-offset: 0 8px 24px rgba(0, 0, 0, 0.3);
 
-  --wp-shadow-card: 0 16px 36px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--wp-border-subtle);
+  /* ---------- Spacing ---------- */
+  --wp-space-xxsmall: 0.25rem;
+  --wp-space-xsmall: 0.5rem;
+  --wp-space-small: 0.75rem;
+  --wp-space-medium: 1.25rem;
+  --wp-space-large: 2rem;
+  --wp-xlarge: 3rem;
 }
 
-/* Page Canvas */
-.upload-page {
-  min-height: 100vh;
-  background-color: var(--wp-bg-base);
-  background-image:
-    radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(251, 113, 133, 0.1) 0%, transparent 40%),
-    linear-gradient(180deg, #120c22 0%, var(--wp-bg-base) 100%);
-  color: var(--wp-text-cream);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow-x: hidden;
-  padding: 1.5rem;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  box-sizing: border-box;
+/* ---------- 1b. comic-landing overrides global dark tokens ---------- */
+
+.comic-landing {
+  /* Defeat index.css body { background: var(--wp-bg-surface) } dark override */
+  --wp-bg-base: var(--cream) !important;
+  --wp-text-primary: var(--ink) !important;
 }
 
-/* Ambient Glow Blobs */
-.upload-page .ambient-glow {
-  position: absolute;
+/* ---------- 2. Halftone Texture ---------- */
+
+.halftone-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0naAAAACklEQVR4nGNgYAAAAAMAAWgmWQ0AAAAASUVORK5CYII=");
+  background-size: 300px 300px;
+  opacity: 0.03;
+  z-index: 1000;
+}
+
+/* ---------- 3. Top Grid (2-column: hero left + control-stack right) ---------- */
+
+.must-match-v0\:comic-landing\ .top-grid {
+  /* v0: display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(390px, .93fr); gap: 5vw; align-items: start; */
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(390px, .93fr);
+  gap: 5vw;
+  align-items: start;
+  grid-template-areas: "hero control-stack";
+}
+
+/* Apply halftone texture as page background */
+.comic-landing::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0naAAAACklEQVR4nGNgYAAAAAMAAWgmWQ0AAAAASUVORK5CYII=");
+  background-size: 350px 350px;
+  opacity: 0.04;
   pointer-events: none;
   z-index: 0;
-  border-radius: 50%;
-  filter: blur(90px);
 }
 
-.upload-page .ambient-glow-top {
-  width: 460px;
-  height: 460px;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.16) 0%, transparent 70%);
-  top: -120px;
-  left: 20%;
+/* ---------- 4. Hero Panel ---------- */
+
+/* v0: .hero-panel { min-height: 650px; margin: 0 0 0 -3.1vw; padding: 3.3vw 4.7vw 3vw; background: var(--pink); border: 5px solid var(--ink); box-shadow: 13px 13px 0 var(--ink); transform: rotate(-1deg); clip-path: polygon(0 2%, 99% 0, 94% 100%, 0 93%); } */
+.hero-panel {
+  grid-area: hero;
+  min-height: 650px;
+  margin: 0 0 0 -3.1vw;
+  padding: 3.3vw 4.7vw 3vw;
+  background: var(--pink);
+  border: 5px solid var(--ink);
+  box-shadow: 13px 13px 0 var(--ink);
+  transform: rotate(-1deg);
+  clip-path: polygon(0 2%, 99% 0, 94% 100%, 0 93%);
 }
 
-.upload-page .ambient-glow-bottom {
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle, rgba(251, 113, 133, 0.12) 0%, transparent 70%);
-  bottom: -160px;
-  right: 12%;
+/* Hero content typography - nowrap to prevent "WATCH PARTY!" wrapping */
+.hero-panel .hero-content {
+  white-space: nowrap;
 }
 
-/* Central Content Shell */
-.upload-shell {
-  max-width: 680px;
-  width: 100%;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.75rem;
-  position: relative;
-  z-index: 1;
-}
-
-/* --------------------------------------------------------------------------
-   A. Header
-   -------------------------------------------------------------------------- */
-.upload-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--wp-bg-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--wp-border-subtle);
-  border-radius: var(--wp-radius-pill);
-}
-
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.brand-icon {
-  font-size: 1.3rem;
+.hero-panel .watch-word {
+  font-family: var(--wp-font-display, "Anton", "Barlow Condensed", "Franklin Gothic Medium", "Arial Black", sans-serif);
+  font-size: 8rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  background: linear-gradient(135deg, var(--wp-yellow) 0%, var(--wp-yellow) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
   line-height: 1;
+  margin-bottom: var(--wp-space-small);
+  display: inline-block;
 }
 
-.brand-name {
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  background: linear-gradient(135deg, var(--wp-text-cream) 30%, var(--wp-lavender-light) 100%);
+.hero-panel .party-excl {
+  font-family: var(--wp-font-display, "Anton", "Barlow Condensed", "Franklin Gothic Medium", "Arial Black", sans-serif);
+  font-size: 8rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  background: linear-gradient(135deg, var(--wp-cream) 0%, var(--wp-cream) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  line-height: 1;
+  display: inline-block;
 }
 
-.header-tagline {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--wp-text-secondary);
+.hero-panel .tagline {
+  font-size: 1.5rem;
+  color: var(--wp-bg-base);
+  margin-top: var(--wp-space-medium);
 }
 
-/* --------------------------------------------------------------------------
-   B. Hero Section
-   -------------------------------------------------------------------------- */
-.upload-hero {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0.75rem 0 0.25rem;
-}
+/* ---------- 5. Control Stack (right column) ---------- */
 
-.hero-deco {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 0.85rem;
-}
-
-.deco-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--wp-radius-md);
-  font-size: 1.4rem;
+/* Upload panel within control-stack */
+.upload-panel {
   background: var(--wp-bg-card);
-  border: 1px solid var(--wp-border-subtle);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  transition: transform 0.25s ease;
-}
-
-.deco-a {
-  transform: rotate(-6deg);
-}
-
-.deco-b {
-  transform: translateY(-4px) scale(1.08);
-  border-color: var(--wp-border-accent);
-}
-
-.deco-c {
-  transform: rotate(6deg);
-}
-
-.upload-hero:hover .deco-a {
-  transform: rotate(-10deg) translateY(-2px);
-}
-
-.upload-hero:hover .deco-b {
-  transform: translateY(-6px) scale(1.12);
-}
-
-.upload-hero:hover .deco-c {
-  transform: rotate(10deg) translateY(-2px);
-}
-
-.hero-title {
-  margin: 0 0 0.5rem;
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, var(--wp-text-cream) 20%, #fbcfe8 60%, var(--wp-lavender-light) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero-subtitle {
-  margin: 0;
-  font-size: 0.98rem;
-  color: var(--wp-text-secondary);
-  line-height: 1.45;
-  max-width: 480px;
-}
-
-/* --------------------------------------------------------------------------
-   C-E. Main Upload Card
-   -------------------------------------------------------------------------- */
-.upload-card {
-  background: var(--wp-bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--wp-border-subtle);
+  border: var(--wp-border-width-thick) solid var(--wp-border-comic);
   border-radius: var(--wp-radius-lg);
-  padding: 2.25rem;
-  box-shadow: var(--wp-shadow-card);
+  box-shadow: var(--wp-shadow-comic-outline);
+  padding: var(--wp-space-large) var(--wp-space-medium);
+  margin: var(--wp-space-medium) 0;
+  z-index: 10;
   display: flex;
   flex-direction: column;
+  gap: var(--wp-space-medium);
+  width: 100%;
+  min-height: 0; /* prevents overflow when content exceeds container */
 }
 
-.card-title {
-  margin: 0 0 0.35rem;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--wp-text-cream);
-  letter-spacing: -0.01em;
+/* v0: upload-card has fixed width from top-grid, but we make it full width in right column */
+.upload-panel .panel-heading {
+  font-family: var(--wp-font-display, "Anton", "Barlow Condensed", "Franklin Gothic Medium", "Arial Black", sans-serif);
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  color: var(--wp-text-primary);
+  margin: 0 0 var(--wp-space-small);
 }
 
-.card-subtitle {
-  margin: 0 0 1.5rem;
-  font-size: 0.88rem;
+.upload-panel .panel-desc {
   color: var(--wp-text-secondary);
+  font-size: 0.88rem;
+  margin: 0;
 }
 
-.upload-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-/* Dropzone */
+/* v0-inspired dropzone */
 .dropzone {
-  position: relative;
-  border: 2px dashed rgba(167, 139, 250, 0.35);
+  border: var(--wp-border-width-thick) dashed rgba(53, 187, 210, 0.5);
   border-radius: var(--wp-radius-md);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(167, 139, 250, 0.04) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(53, 187, 210, 0.05) 100%);
   transition: all 0.25s ease;
   overflow: hidden;
   cursor: pointer;
+  margin: var(--wp-space-medium) 0;
+  flex: 1;
 }
 
+/* v0: .dropzone:hover and .dropzone.dragging */
 .dropzone:hover {
-  border-color: var(--wp-lavender);
-  background: linear-gradient(180deg, rgba(167, 139, 250, 0.08) 0%, rgba(251, 113, 133, 0.05) 100%);
-  box-shadow: 0 0 24px var(--wp-lavender-glow);
+  border-color: var(--wp-cyan);
+  background: linear-gradient(180deg, rgba(53, 187, 210, 0.08) 0%, rgba(245, 230, 203, 0.08) 100%);
+  box-shadow: var(--wp-shadow-comic-outline);
 }
 
 .dropzone.dragging {
-  border-color: var(--wp-coral);
-  background: linear-gradient(180deg, rgba(251, 113, 133, 0.15) 0%, rgba(167, 139, 250, 0.1) 100%);
-  box-shadow: 0 0 32px var(--wp-coral-glow);
-  transform: scale(1.01);
+  border-color: var(--wp-hot-pink);
+  background: linear-gradient(180deg, rgba(244, 113, 133, 0.15) 0%, rgba(251, 113, 133, 0.1) 100%);
+  transform: scale(1.02);
+  box-shadow: var(--wp-shadow-offset);
 }
 
-.dropzone.dropzone-disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-/* Real input sits on top to receive mouse, touch, and keyboard interactions */
 .file-input {
   position: absolute;
   inset: 0;
@@ -291,58 +232,39 @@
   z-index: 2;
 }
 
-.dropzone:focus-within {
-  outline: 2px solid var(--wp-border-focus);
-  outline-offset: 3px;
-}
-
 .dropzone-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 2.5rem 1.5rem;
+  padding: var(--wp-space-large) 1.5rem;
   pointer-events: none;
 }
 
 .dropzone-icon {
-  width: 52px;
-  height: 52px;
-  color: var(--wp-lavender);
-  margin-bottom: 0.75rem;
-  transition: transform 0.25s ease, color 0.25s ease;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--wp-space-small);
+  color: var(--wp-cyan);
+  transition: transform 0.2s ease, color 0.2s ease;
 }
 
 .dropzone:hover .dropzone-icon {
-  transform: translateY(-3px) scale(1.05);
-  color: var(--wp-lavender-light);
-}
-
-.dropzone-icon-drag {
-  color: var(--wp-coral);
-  animation: bounce-drop 0.8s infinite alternate ease-in-out;
-}
-
-@keyframes bounce-drop {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-6px);
-  }
+  transform: translateY(-4px) scale(1.1);
+  color: var(--wp-hot-pink);
 }
 
 .dropzone-title {
-  margin: 0 0 0.25rem;
-  font-size: 1.15rem;
+  margin: 0 0 var(--wp-space-xsmall);
+  font-size: 1.1rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-primary);
 }
 
 .dropzone-sub {
-  margin: 0 0 1rem;
-  font-size: 0.85rem;
+  margin: 0;
+  font-size: 0.8rem;
   color: var(--wp-text-secondary);
 }
 
@@ -350,497 +272,344 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.55rem 1.35rem;
-  background: rgba(167, 139, 250, 0.15);
-  border: 1px solid var(--wp-border-accent);
+  padding: var(--wp-space-xsmall) var(--wp-space-medium);
+  background: linear-gradient(135deg, var(--wp-cyan) 0%, #0d94a6 100%);
   border-radius: var(--wp-radius-pill);
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--wp-lavender-light);
-  margin-bottom: 1.1rem;
-  transition: all 0.2s ease;
-}
-
-.dropzone:hover .dropzone-cta {
-  background: var(--wp-lavender);
-  color: #ffffff;
-  border-color: var(--wp-lavender);
-  box-shadow: 0 4px 14px var(--wp-lavender-glow);
-}
-
-.dropzone-formats {
-  margin: 0;
-  font-size: 0.76rem;
-  color: var(--wp-text-muted);
-}
-
-.formats-label {
-  color: var(--wp-text-secondary);
-  font-weight: 500;
-  margin-right: 0.25rem;
-}
-
-/* --------------------------------------------------------------------------
-   D. Selected File & Feedback
-   -------------------------------------------------------------------------- */
-.selected-file {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.9rem 1.15rem;
-  background: rgba(167, 139, 250, 0.08);
-  border: 1px solid var(--wp-border-accent);
-  border-radius: var(--wp-radius-md);
-  animation: fadeIn 0.25s ease;
-}
-
-.file-icon {
-  width: 26px;
-  height: 26px;
-  color: var(--wp-lavender);
-  flex-shrink: 0;
-}
-
-.file-details {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.file-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--wp-text-cream);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--wp-ink-black);
+  margin-top: var(--wp-space-small);
+  transition: background 0.2s ease;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.file-size {
-  font-size: 0.75rem;
-  color: var(--wp-lavender-light);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+.dropzone-cta:hover {
+  background: linear-gradient(135deg, #0d94a6 0%, #00758c 100%);
 }
 
-.remove-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--wp-border-subtle);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-  color: var(--wp-text-muted);
-  cursor: pointer;
-  padding: 0;
-  line-height: 1;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.remove-btn:hover:not(:disabled) {
-  background: rgba(251, 113, 133, 0.2);
-  border-color: var(--wp-coral);
-  color: #fca5a5;
-  transform: scale(1.05);
-}
-
-.remove-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Progress */
+/* Upload progress */
 .progress-container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  animation: fadeIn 0.25s ease;
+  margin: var(--wp-space-medium) 0;
 }
 
 .progress-bar {
-  height: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: var(--wp-radius-pill);
-  overflow: hidden;
-  border: 1px solid var(--wp-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--wp-space-xxsmall);
+  font-size: 0.75rem;
 }
 
 .progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--wp-lavender) 0%, var(--wp-coral) 100%);
+  height: 8px;
+  background: linear-gradient(90deg, var(--wp-cyan) 0%, var(--wp-hot-pink) 100%);
   border-radius: var(--wp-radius-pill);
-  transition: width 0.2s ease-out;
-  box-shadow: 0 0 10px var(--wp-coral-glow);
+  overflow: hidden;
+  border: 1px solid var(--wp-border-subtle);
 }
 
 .progress-text {
   text-align: center;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--wp-lavender-light);
-}
-
-/* Error Alert */
-.error-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.9rem 1.15rem;
-  background: rgba(248, 113, 113, 0.1);
-  border: 1px solid rgba(248, 113, 113, 0.35);
-  border-radius: var(--wp-radius-md);
-  color: #fca5a5;
-  animation: fadeIn 0.25s ease;
-}
-
-.error-icon {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.error-content {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  font-size: 0.86rem;
-  line-height: 1.4;
-}
-
-.retry-btn {
-  background: rgba(248, 113, 113, 0.2);
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  color: #fee2e2;
-  border-radius: var(--wp-radius-pill);
-  padding: 0.25rem 0.75rem;
   font-size: 0.78rem;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.retry-btn:hover {
-  background: rgba(248, 113, 113, 0.35);
-}
-
-/* Success Messages */
-.success-message,
-.room-success-message {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: 1rem 1.15rem;
-  background: rgba(52, 211, 153, 0.08);
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  border-radius: var(--wp-radius-md);
-  animation: fadeIn 0.25s ease;
-}
-
-.success-icon {
-  width: 24px;
-  height: 24px;
-  color: var(--wp-emerald);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.success-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.success-title {
-  margin: 0 0 0.35rem;
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: #6ee7b7;
-}
-
-.success-detail {
-  margin: 0.2rem 0;
-  font-size: 0.82rem;
   color: var(--wp-text-secondary);
 }
 
-.video-id code,
-.success-detail code {
-  display: inline-block;
-  margin-top: 0.2rem;
-  padding: 0.2rem 0.5rem;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--wp-border-subtle);
-  border-radius: var(--wp-radius-sm);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.78rem;
-  color: var(--wp-text-cream);
-  word-break: break-all;
+/* ---------- 6. Room Code Panel (within control-stack, below upload) ---------- */
+
+.room-panel {
+  background: linear-gradient(135deg, var(--wp-hot-pink) 0%, #e01e75 100%);
+  border: var(--wp-border-width-thick) solid var(--wp-border-comic);
+  border-radius: var(--wp-radius-lg);
+  box-shadow: var(--wp-shadow-comic-outline);
+  padding: var(--wp-space-large);
+  margin: var(--wp-space-medium) 0;
+  z-index: 1;
+  width: 100%;
+  max-width: 500px;
+  min-height: 0; /* prevents grid overflow when content is short */
 }
 
-.copied-notice {
-  color: #6ee7b7;
-  font-weight: 600;
+.room-panel .panel-title {
+  font-family: var(--wp-font-display, "Anton", "Barlow Condensed", "Franklin Gothic Medium", "Arial Black", sans-serif);
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  color: var(--wp-text-primary);
+  margin: 0 0 var(--wp-space-xsmall);
 }
 
-/* --------------------------------------------------------------------------
-   E. Buttons
-   -------------------------------------------------------------------------- */
-.button-group {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 0.25rem;
+.room-panel .panel-desc {
+  color: var(--wp-text-secondary);
+  font-size: 0.88rem;
+  margin: var(--wp-space-small) 0 0;
 }
 
-.upload-btn {
-  flex: 1;
-  min-width: 180px;
-  padding: 0.9rem 1.5rem;
-  background: linear-gradient(135deg, var(--wp-lavender) 0%, #7c3aed 100%);
-  color: #ffffff;
-  border: none;
+.room-panel .room-code-input {
+  width: 100%;
+  padding: var(--wp-space-small) var(--wp-space-medium);
   border-radius: var(--wp-radius-md);
-  font-size: 0.95rem;
+  border: 1px solid var(--wp-border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--wp-text-primary);
+  font-size: var(--wp-font-body-size);
+  font-weight: 600;
+  margin: var(--wp-space-small) 0;
+}
+
+.room-panel .join-btn {
+  width: 100%;
+  padding: var(--wp-space-small) var(--wp-space-medium);
+  border-radius: var(--wp-radius-pill);
+  border: var(--wp-border-width-thick) solid var(--wp-border-comic-color);
+  font-family: var(--wp-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-size: var(--wp-font-body-size);
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px var(--wp-lavender-glow);
+  transition: all 0.15s ease;
+  background: linear-gradient(135deg, var(--wp-yellow) 0%, var(--wp-yellow) 100%);
+  color: var(--wp-ink-black);
+  text-align: center;
+  margin-top: var(--wp-space-small);
 }
 
-.upload-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #b89dff 0%, #8b5cf6 100%);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.35);
+.room-panel .join-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: var(--wp-shadow-offset);
+  border-color: #ba006d;
+  background: linear-gradient(135deg, #ba006d 0%, #e01e75 100%);
 }
 
-.upload-btn:disabled {
-  background: rgba(255, 255, 255, 0.08);
+.room-panel .join-btn:disabled {
+  background: rgba(244, 107, 78, 0.15);
   color: var(--wp-text-muted);
   cursor: not-allowed;
   box-shadow: none;
   transform: none;
 }
 
-.create-room-btn {
-  flex: 1;
-  min-width: 220px;
-  padding: 0.95rem 1.75rem;
-  background: linear-gradient(135deg, var(--wp-coral) 0%, #e11d48 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--wp-radius-md);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 6px 20px var(--wp-coral-glow);
-  animation: pulse-glow-btn 2s infinite ease-in-out;
-}
+/* ---------- 7. Benefits Section (3 horizontal comic cards, separate below top-grid) ---------- */
 
-@keyframes pulse-glow-btn {
-  0%, 100% {
-    box-shadow: 0 6px 20px var(--wp-coral-glow);
-  }
-  50% {
-    box-shadow: 0 8px 28px rgba(251, 113, 133, 0.45);
-  }
-}
-
-.create-room-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--wp-coral-hover) 0%, #f43f5e 100%);
-  transform: translateY(-2px) scale(1.01);
-  box-shadow: 0 8px 26px rgba(251, 113, 133, 0.45);
-}
-
-.create-room-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-  animation: none;
-}
-
-.reset-btn {
-  padding: 0.9rem 1.25rem;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--wp-text-secondary);
-  border: 1px solid var(--wp-border-subtle);
-  border-radius: var(--wp-radius-md);
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.reset-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--wp-text-cream);
-}
-
-.reset-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* --------------------------------------------------------------------------
-   F. Benefits Row
-   -------------------------------------------------------------------------- */
 .benefits-section {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: var(--wp-space-small);
+  margin-top: var(--wp-space-large);
 }
 
 .benefit {
-  background: var(--wp-bg-card);
+  background: var(--wp-bg-card-subtle);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--wp-border-subtle);
+  border: 4px solid var(--wp-border-comic);
   border-radius: var(--wp-radius-md);
-  padding: 1rem 1.15rem;
+  padding: var(--wp-space-small);
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  gap: var(--wp-space-small);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  height: 120px;
+  flex: 1;
 }
 
 .benefit:hover {
   transform: translateY(-2px);
-  border-color: var(--wp-border-accent);
+  border-color: var(--wp-cyan);
 }
 
-.benefit-icon {
+.benefit.yellow { border-color: var(--wp-yellow); }
+.benefit.cream { border-color: var(--wp-ink-black); }
+.benefit.coral { border-color: var(--wp-coral); }
+
+.benefit .benefit-icon {
   font-size: 1.5rem;
-  line-height: 1;
   flex-shrink: 0;
-  margin-top: 2px;
+  color: var(--wp-cyan);
+  margin-top: var(--wp-space-xsmall);
 }
 
-.benefit-copy {
+.benefit .benefit-copy {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--wp-space-xxsmall);
 }
 
-.benefit-title {
+.benefit .benefit-title {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-ink-black);
 }
 
-.benefit-text {
+.benefit .benefit-text {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.65rem;
   color: var(--wp-text-secondary);
-  line-height: 1.35;
+  line-height: 1.2;
 }
 
-/* --------------------------------------------------------------------------
-   G. Footer
-   -------------------------------------------------------------------------- */
-.upload-footer {
+/* ---------- 8. Footer ---------- */
+
+.footer {
+  margin-top: auto;
+  padding: var(--wp-space-large) 0;
   text-align: center;
-  padding: 0.5rem 0 1rem;
-  font-size: 0.78rem;
-  color: var(--wp-text-muted);
+  color: var(--wp-text-secondary);
+  font-size: 0.85rem;
 }
 
-.upload-footer p {
-  margin: 0;
-}
+/* ---------- 9. Responsive Behavior ---------- */
 
-/* --------------------------------------------------------------------------
-   Animation & Accessibility
-   -------------------------------------------------------------------------- */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   Responsive Breakpoints
-   -------------------------------------------------------------------------- */
-@media (max-width: 640px) {
-  .upload-page {
-    padding: 1rem;
+@media (max-width: 1024px) {
+  .comic-landing {
+    padding: var(--wp-space-medium) var(--wp-space-large);
   }
 
-  .upload-header {
-    padding: 0.65rem 1rem;
+  .hero-panel {
+    min-height: 480px;
+    margin: 0 0 0 -3.1vw;
+    padding: 3.3vw 4.7vw 3vw;
   }
 
-  .header-tagline {
-    display: none;
+  .hero-panel .watch-word,
+  .hero-panel .party-excl {
+    font-size: 5rem;
   }
 
-  .hero-title {
-    font-size: 1.65rem;
+  .top-grid {
+    grid-template-columns: 1fr;
+    gap: 45px;
   }
 
-  .hero-subtitle {
-    font-size: 0.88rem;
-  }
-
-  .upload-card {
-    padding: 1.5rem 1.25rem;
-  }
-
-  .dropzone-inner {
-    padding: 2rem 1rem;
-  }
-
-  .dropzone-icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .dropzone-title {
-    font-size: 1.05rem;
-  }
-
-  .button-group {
+  .control-stack {
+    padding: 0 3vw;
     flex-direction: column;
   }
 
-  .upload-btn,
-  .create-room-btn,
-  .reset-btn {
+  .upload-panel {
+    margin: var(--wp-space-large) 0;
+    width: 100%;
+  }
+
+  .room-panel {
+    margin: var(--wp-space-large) 0;
+    padding: var(--wp-space-medium);
+    width: 100%;
+  }
+
+  .benefits-section {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--wp-space-small);
+  }
+
+  .benefit {
+    height: auto;
+    padding: var(--wp-space-medium);
+  }
+}
+
+@media (max-width: 768px) {
+  .comic-landing {
+    padding: var(--wp-space-small);
+  }
+
+  .hero-panel {
+    min-height: 390px;
+    margin: 0 0 0 -16px;
+    padding: 28px 28px 30px;
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .hero-panel .watch-word,
+  .hero-panel .party-excl {
+    font-size: 3rem;
+  }
+
+  .top-grid {
+    gap: 45px;
+  }
+
+  .control-stack {
+    padding: 0;
+    gap: var(--wp-space-large);
+  }
+
+  .upload-panel {
+    margin: var(--wp-space-large) 0;
+    width: 100%;
+  }
+
+  .room-panel {
+    margin: var(--wp-space-large) 0;
+    padding: var(--wp-space-medium);
     width: 100%;
   }
 
   .benefits-section {
     grid-template-columns: 1fr;
-    gap: 0.65rem;
+    gap: var(--wp-space-small);
   }
 
   .benefit {
-    padding: 0.85rem 1rem;
+    height: auto;
+    padding: var(--wp-space-medium);
+  }
+}
+
+@media (max-width: 480px) {
+  .comic-landing {
+    padding: var(--wp-space-xsmall);
+  }
+
+  .hero-panel {
+    transform: none;
+    min-height: 250px;
+  }
+
+  .hero-panel .watch-word,
+  .hero-panel .party-excl {
+    font-size: 2.5rem;
+  }
+
+  .top-grid {
+    gap: 45px;
+  }
+
+  .control-stack {
+    gap: var(--wp-space-medium);
+  }
+
+  .upload-panel {
+    margin: var(--wp-space-medium) 0;
+    width: 100%;
+  }
+
+  .room-panel {
+    margin: var(--wp-space-medium) 0;
+    padding: var(--wp-space-medium);
+    width: 100%;
+  }
+
+  .benefits-section {
+    grid-template-columns: 1fr;
+    gap: var(--wp-space-small);
+  }
+
+  .benefit {
+    height: auto;
+    padding: var(--wp-space-small);
+  }
+}
+
+/* ---------- 10. Reduced Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .dropzone:hover,
+  .dropzone.dragging,
+  .control-stack .join-btn:hover:not(:disabled) {
+    transition: none;
+    transform: none;
+    box-shadow: none;
   }
 }

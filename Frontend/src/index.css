@@ -1,14 +1,213 @@
-* {
-  box-sizing: border-box;
+/* ==========================================================================
+   Watch Party V2 — Shared Design Foundation (Comic-Book Immersion)
+   ========================================================================== */
+
+/* ---------- 0. Font Import (must be first per Vite CSS rules) ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+
+/* ---------- 1. Design Tokens ---------- */
+
+:root {
+  /* ---------- Color Palette ---------- */
+  --wp-ink-black: #171717;
+  --wp-cream: #F5E6CB;
+  --wp-cyan: #35BBD2;
+  --wp-hot-pink: #F04491;
+  --wp-yellow: #FFD34E;
+  --wp-coral: #F46B4E;
+
+  /* ---------- Background Tokens ---------- */
+  --wp-bg-base: var(--wp-cream);
+  --wp-bg-surface: #1e1e22;
+  --wp-bg-surface-hover: #2a2a30;
+  --wp-bg-card: rgba(21, 21, 23, 0.9);
+  --wp-bg-card-subtle: rgba(245, 230, 203, 0.15);
+  --wp-border-subtle: rgba(255, 255, 255, 0.05);
+  --wp-border-accent: rgba(53, 187, 210, 0.25);
+
+  --wp-comic-outline: #000000;
+  --wp-shadow-offset: #000000;
+
+  --wp-text-primary: #171717;
+  --wp-text-secondary: #a0a0a0;
+  --wp-text-muted: #6b6b7a;
+  --wp-text-caption: #8b8b8b;
+
+  /* ---------- Typography ---------- */
+  --wp-font-display: "Bebas Neue", "Franklin Gothic Medium", "Arial Black", sans-serif;
+  --wp-font-body: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --wp-font-display-fallback: "Bebas Neue", "Impact", sans-serif;
+  --wp-font-body-fallback: system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --wp-font-display-size: 3.5rem;
+  --wp-font-display-size-md: 2.5rem;
+  --wp-font-body-size: 0.95rem;
+  --wp-font-body-line-height: 1.6;
+
+  /* ---------- Border & Radius ---------- */
+  --wp-radius-sm: 4px;
+  --wp-radius-md: 8px;
+  --wp-radius-lg: 16px;
+  --wp-radius-pill: 9999px;
+
+  --wp-border-width: 1px;
+  --wp-border-width-thick: 3px;
+  --wp-border-comic: 4px;
+  --wp-border-comic-color: var(--wp-comic-outline);
+
+  /* ---------- Shadow / Outline Styles ---------- */
+  --wp-shadow-inset-card: inset 0 2px 4px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  --wp-shadow-offset: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(53, 187, 210, 0.15);
+  --wp-shadow-comic-outline:
+    0 0 0 4px var(--wp-comic-outline),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+
+  /* ---------- Spacing ---------- */
+  --wp-space-xxsmall: 0.25rem;
+  --wp-space-xsmall: 0.5rem;
+  --wp-space-small: 0.75rem;
+  --wp-space-medium: 1rem;
+  --wp-space-large: 1.5rem;
+  --wp-space-xlarge: 2rem;
+}
+
+/* ---------- 2. Font Declarations ---------- */
+
+/* Fallback-safe font declarations */
+body {
+  font: var(--wp-font-body-size) / var(--wp-font-body-line-height)
+    var(--wp-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--wp-text-primary);
+}
+
+/* Display font — used for headings, hero titles, prominent UI */
+.display-font {
+  font-family: var(--wp-font-display, "Bebas Neue", "Impact", sans-serif);
+  font-weight: normal;
+  letter-spacing: 0.02em;
+}
+
+/* Body text with explicit fallback chain */
+.body-font {
+  font-family: var(
+    --wp-font-body-fallback,
+    "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif
+  );
+}
+
+/* ---------- 3. Reusable Utility Classes ---------- */
+
+@media (min-resolution: 1.25dppx) {
+  .halftone-fg {
+    /* Halftone dot overlay — uses a data URI PNG; if missing, falls back to solid */
+    background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0naAAAACklEQVR4nGNgYAAAAAMAAWgmWQ0AAAAASUVORK5CYII=");
+    background-size: 60px 60px;
+  }
+}
+
+.halftone-fg-fallback {
+  /* Fallback: small concentric halftone-like effect via SVG */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Ccircle cx='6' cy='6' r='3' fill='%2335BBD2'/%3E%3C/svg%3E");
+  mask-size: contain;
+  mask-repeat: repeat;
+}
+
+.comic-outline {
+  /* Thick black comic-book outline: sets a large border + offset shadow */
+  border: var(--wp-border-comic) solid var(--wp-comic-outline);
+  -webkit-box-shadow: var(--wp-shadow-comic-outline);
+  box-shadow: var(--wp-shadow-comic-outline);
+}
+
+.offset-shadow {
+  /* Offset ink shadow — reusable across buttons, cards, modals */
+  -webkit-box-shadow: var(--wp-shadow-offset);
+  box-shadow: var(--wp-shadow-offset);
+}
+
+.tactile-button {
+  /* Base tactile button style — shared across all button variants */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--wp-space-small) var(--wp-space-medium);
+  border-radius: var(--wp-radius-pill);
+  border: none;
+  font-family: var(--wp-font-body, system-ui, -apple-system, "Segoe UI", sans-serif);
+  font-size: var(--wp-font-body-size);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  background: linear-gradient(135deg, var(--wp-cyan) 0%, var(--wp-hot-pink) 100%);
+  color: var(--wp-ink-black);
+  text-decoration: none;
+}
+
+.tactile-button:focus-visible {
+  outline: 2px solid var(--wp-border-accent);
+  outline-offset: 2px;
+}
+
+.tactile-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.tactile-button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Cyan button variant */
+.btn-cyan {
+  background: linear-gradient(135deg, var(--wp-cyan) 0%, #0d94a6 100%);
+}
+
+/* Hot-pink button variant */
+.btn-pink {
+  background: linear-gradient(135deg, var(--wp-hot-pink) 0%, #e01e75 100%);
+}
+
+/* Yellow button variant */
+.btn-yellow {
+  background: linear-gradient(135deg, var(--wp-yellow) 0%, #f5a623 100%);
+}
+
+/* Coral button variant */
+.btn-coral {
+  background: linear-gradient(135deg, var(--wp-coral) 0%, #e85d3e 100%);
+}
+
+/* ---------- 4. Page Canvas ---------- */
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--wp-bg-base);
+  color: var(--wp-text-primary);
+  min-height: 100vh;
 }
 
-#root {
-  min-height: 100vh;
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tactile-button {
+    transition: none;
+  }
+  .offset-shadow {
+    -webkit-box-shadow: none !important;
+    box-shadow: none !important;
+  }
+  .comic-outline {
+    border: var(--wp-border-width) solid var(--wp-comic-outline);
+    -webkit-box-shadow: none !important;
+    box-shadow: none !important;
+  }
 }

@@ -1,43 +1,43 @@
 /* ==========================================================================
-   Watch Party Room Page — Playful Social UI
-   Theme: Cozy Violet / Deep Plum & Lavender with Warm Cream & Coral Accents
+   Watch Party Room Page — Comic Book Theme V2
+   Theme: Deep Navy / Charcoal with Comic Red, Electric Blue & Yellow Accents
    ========================================================================== */
 
 :root {
-  --wp-bg-base: #0f0a1c;
-  --wp-bg-surface: #18112b;
-  --wp-bg-surface-hover: #22183d;
-  --wp-bg-card: rgba(28, 20, 50, 0.85);
-  --wp-bg-card-subtle: rgba(255, 255, 255, 0.03);
+  --wp-bg-base: #0a0a0d;
+  --wp-bg-surface: #121216;
+  --wp-bg-surface-hover: #1a1a21;
+  --wp-bg-card: rgba(15, 15, 20, 0.85);
+  --wp-bg-card-subtle: rgba(255, 255, 255, 0.02);
 
-  --wp-border-subtle: rgba(255, 255, 255, 0.08);
-  --wp-border-accent: rgba(167, 139, 250, 0.25);
-  --wp-border-focus: #a78bfa;
+  --wp-border-subtle: rgba(255, 255, 255, 0.05);
+  --wp-border-accent: rgba(23, 105, 255, 0.25);
+  --wp-border-focus: #1769FF;
 
-  --wp-lavender: #a78bfa;
-  --wp-lavender-light: #c4b5fd;
-  --wp-lavender-glow: rgba(167, 139, 250, 0.15);
+  --wp-comic-red: #EF3038;
+  --wp-comic-red-hover: #C02B33;
+  --wp-comic-red-glow: rgba(239, 48, 56, 0.3);
 
-  --wp-coral: #fb7185;
-  --wp-coral-hover: #fda4af;
-  --wp-coral-glow: rgba(251, 113, 133, 0.2);
+  --wp-electric-blue: #1769FF;
+  --wp-electric-blue-dim: rgba(23, 105, 255, 0.15);
+  --wp-electric-blue-glow: rgba(23, 105, 255, 0.4);
 
-  --wp-peach: #fb923c;
-  --wp-gold: #facc15;
-  --wp-emerald: #34d399;
-  --wp-emerald-glow: rgba(52, 211, 153, 0.2);
+  --wp-bright-yellow: #FFD43B;
+  --wp-bright-yellow-dim: rgba(255, 212, 59, 0.15);
+  --wp-bright-yellow-glow: rgba(255, 212, 59, 0.4);
 
-  --wp-text-cream: #fdfcf7;
-  --wp-text-secondary: #c7bed9;
-  --wp-text-muted: #8b809f;
+  --wp-text-white: #ffffff;
+  --wp-text-secondary: #a0a0a0;
+  --wp-text-muted: #6b6b7a;
 
-  --wp-radius-sm: 8px;
-  --wp-radius-md: 14px;
-  --wp-radius-lg: 20px;
+  --wp-radius-sm: 6px;
+  --wp-radius-md: 10px;
+  --wp-radius-lg: 16px;
   --wp-radius-pill: 9999px;
 
-  --wp-shadow-card: 0 16px 36px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--wp-border-subtle);
-  --wp-shadow-video: 0 24px 60px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --wp-shadow-card: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --wp-shadow-video: 0 32px 80px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(23, 105, 255, 0.1);
+  --wp-shadow-button: 0 8px 25px rgba(23, 105, 255, 0.35);
 }
 
 /* Page Canvas */
@@ -45,10 +45,10 @@
   min-height: 100vh;
   background-color: var(--wp-bg-base);
   background-image:
-    radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.12) 0%, transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(251, 113, 133, 0.08) 0%, transparent 40%),
-    linear-gradient(180deg, #120c22 0%, var(--wp-bg-base) 100%);
-  color: var(--wp-text-cream);
+    radial-gradient(circle at 15% 15%, rgba(23, 105, 255, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(239, 48, 56, 0.05) 0%, transparent 40%),
+    linear-gradient(180deg, #050508 0%, var(--wp-bg-base) 100%);
+  color: var(--wp-text-white);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -56,6 +56,19 @@
   padding: 1.5rem;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   box-sizing: border-box;
+}
+
+/* Comic-book decorative border at top */
+.room-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--wp-comic-red), var(--wp-electric-blue), var(--wp-bright-yellow));
+  border-bottom: 2px solid var(--wp-bg-base);
+  z-index: 1;
 }
 
 /* Subtle Ambient Glow Blobs */
@@ -70,7 +83,7 @@
 .ambient-glow-top {
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.15) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(23, 105, 255, 0.1) 0%, transparent 70%);
   top: -100px;
   left: 20%;
 }
@@ -78,7 +91,7 @@
 .ambient-glow-bottom {
   width: 500px;
   height: 500px;
-  background: radial-gradient(circle, rgba(251, 113, 133, 0.1) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(239, 48, 56, 0.08) 0%, transparent 70%);
   bottom: -150px;
   right: 10%;
 }
@@ -110,7 +123,7 @@
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--wp-border-subtle);
   border-radius: var(--wp-radius-lg);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--wp-shadow-card);
 }
 
 .nav-brand-group {
@@ -124,7 +137,7 @@
   align-items: center;
   gap: 0.5rem;
   text-decoration: none;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   font-weight: 700;
   font-size: 1.15rem;
   letter-spacing: -0.01em;
@@ -142,9 +155,10 @@
 }
 
 .brand-name {
-  background: linear-gradient(135deg, var(--wp-text-cream) 40%, var(--wp-lavender-light) 100%);
+  background: linear-gradient(135deg, var(--wp-text-white) 40%, var(--wp-electric-blue) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .nav-divider {
@@ -158,7 +172,7 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.2rem 0.55rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--wp-border-subtle);
   border-radius: var(--wp-radius-pill);
   font-size: 0.8rem;
@@ -170,7 +184,7 @@
 }
 
 .chip-code {
-  color: var(--wp-lavender);
+  color: var(--wp-comic-red);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-weight: 600;
 }
@@ -192,7 +206,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--wp-border-subtle);
   transition: all 0.25s ease;
 }
@@ -207,51 +221,36 @@
 }
 
 .status-pill.connected {
-  background: rgba(52, 211, 153, 0.1);
-  border-color: rgba(52, 211, 153, 0.25);
-  color: #6ee7b7;
+  background: rgba(23, 105, 255, 0.1);
+  border-color: rgba(23, 105, 255, 0.25);
+  color: var(--wp-electric-blue);
 }
 
 .status-pill.connected .status-dot {
-  background: var(--wp-emerald);
-  box-shadow: 0 0 8px var(--wp-emerald);
+  background: var(--wp-electric-blue);
+  box-shadow: 0 0 8px var(--wp-electric-blue);
   animation: pulse-glow 2s infinite ease-in-out;
 }
 
 .status-pill.connecting {
-  background: rgba(251, 146, 60, 0.1);
-  border-color: rgba(251, 146, 60, 0.25);
-  color: #fdba74;
+  background: rgba(239, 48, 56, 0.1);
+  border-color: rgba(239, 48, 56, 0.25);
+  color: var(--wp-comic-red);
 }
 
 .status-pill.connecting .status-dot {
-  background: var(--wp-peach);
+  background: var(--wp-comic-red);
   animation: pulse-glow 1s infinite alternate;
 }
 
 .status-pill.disconnected {
-  background: rgba(248, 113, 113, 0.1);
-  border-color: rgba(248, 113, 113, 0.25);
-  color: #fca5a5;
+  background: rgba(239, 48, 56, 0.1);
+  border-color: rgba(239, 48, 56, 0.25);
+  color: #ff7878;
 }
 
 .status-pill.disconnected .status-dot {
-  background: #f87171;
-}
-
-@keyframes pulse-glow {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.95);
-    opacity: 0.8;
-  }
+  background: #ff7878;
 }
 
 /* Role Pill */
@@ -268,20 +267,20 @@
 }
 
 .role-pill.host {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.15) 0%, rgba(251, 146, 60, 0.15) 100%);
-  color: #fef08a;
-  border: 1px solid rgba(250, 204, 21, 0.35);
-  box-shadow: 0 2px 10px rgba(250, 204, 21, 0.1);
+  background: linear-gradient(135deg, rgba(239, 48, 56, 0.15) 0%, rgba(239, 48, 56, 0.1) 100%);
+  color: var(--wp-text-white);
+  border: 1px solid rgba(239, 48, 56, 0.3);
+  box-shadow: var(--wp-shadow-button);
 }
 
 .role-pill.viewer {
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.15) 0%, rgba(251, 113, 133, 0.15) 100%);
-  color: var(--wp-lavender-light);
+  background: linear-gradient(135deg, rgba(23, 105, 255, 0.15) 0%, rgba(23, 105, 255, 0.1) 100%);
+  color: var(--wp-text-white);
   border: 1px solid var(--wp-border-accent);
 }
 
 .role-pill.pending {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.03);
   color: var(--wp-text-muted);
   border: 1px solid var(--wp-border-subtle);
 }
@@ -303,14 +302,14 @@
   padding: 0.35rem 0.75rem;
   border-radius: var(--wp-radius-pill);
   border: 1px solid var(--wp-border-subtle);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.02);
   transition: all 0.2s ease;
 }
 
 .nav-action-link:hover {
-  color: var(--wp-text-cream);
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--wp-text-white);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
   transform: translateY(-1px);
 }
 
@@ -339,7 +338,7 @@
   border-radius: var(--wp-radius-lg);
   overflow: hidden;
   box-shadow: var(--wp-shadow-video);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   aspect-ratio: 16 / 9;
   display: flex;
   align-items: center;
@@ -349,9 +348,9 @@
 
 .video-viewport:hover {
   box-shadow:
-    0 28px 70px -10px rgba(0, 0, 0, 0.85),
-    0 0 40px -15px rgba(167, 139, 250, 0.3),
-    0 0 0 1px rgba(167, 139, 250, 0.25);
+    0 32px 80px -12px rgba(0, 0, 0, 0.9),
+    0 0 60px -15px var(--wp-electric-blue),
+    0 0 0 1px var(--wp-border-accent);
 }
 
 .video-player {
@@ -372,7 +371,7 @@
   justify-content: center;
   text-align: center;
   padding: 2rem 1.5rem;
-  background: radial-gradient(circle at center, rgba(15, 10, 28, 0.88) 0%, rgba(10, 6, 20, 0.96) 100%);
+  background: radial-gradient(circle at center, rgba(5, 5, 8, 0.9) 0%, rgba(2, 2, 5, 0.96) 100%);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: 5;
@@ -390,7 +389,7 @@
   margin: 0 0 0.4rem;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   letter-spacing: -0.01em;
 }
 
@@ -407,7 +406,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.85rem 1.75rem;
-  background: linear-gradient(135deg, var(--wp-coral) 0%, #e11d48 100%);
+  background: linear-gradient(135deg, var(--wp-comic-red) 0%, #C02B33 100%);
   color: #ffffff;
   border: none;
   border-radius: var(--wp-radius-pill);
@@ -416,13 +415,13 @@
   letter-spacing: 0.01em;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 6px 20px var(--wp-coral-glow), 0 0 0 1px rgba(255, 255, 255, 0.15);
+  box-shadow: var(--wp-shadow-button);
 }
 
 .autoplay-gate-button:hover {
-  background: linear-gradient(135deg, var(--wp-coral-hover) 0%, #f43f5e 100%);
+  background: linear-gradient(135deg, var(--wp-comic-red-hover) 0%, #e11d48 100%);
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 10px 28px rgba(251, 113, 133, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: 0 12px 32px rgba(239, 48, 56, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 .autoplay-gate-button:active {
@@ -451,13 +450,13 @@
 }
 
 .player-notice-bar.host-notice {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.08) 0%, rgba(251, 146, 60, 0.05) 100%);
-  border-color: rgba(250, 204, 21, 0.2);
-  color: var(--wp-text-cream);
+  background: linear-gradient(135deg, rgba(239, 48, 56, 0.06) 0%, rgba(239, 48, 56, 0.02) 100%);
+  border-color: rgba(239, 48, 56, 0.1);
+  color: var(--wp-text-white);
 }
 
 .player-notice-bar.viewer-notice {
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.08) 0%, rgba(251, 113, 133, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(23, 105, 255, 0.06) 0%, rgba(23, 105, 255, 0.02) 100%);
   border-color: var(--wp-border-accent);
   color: var(--wp-text-secondary);
 }
@@ -468,7 +467,7 @@
 }
 
 .notice-text strong {
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
 }
 
 /* --------------------------------------------------------------------------
@@ -493,7 +492,7 @@
 
 .lounge-card:hover {
   border-color: var(--wp-border-accent);
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px -6px rgba(167, 139, 250, 0.15);
+  box-shadow: 0 24px 48px -10px rgba(0, 0, 0, 0.6), 0 0 32px -6px var(--wp-electric-blue);
 }
 
 /* Card 1: Room Summary */
@@ -515,13 +514,13 @@
   display: inline-block;
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   letter-spacing: -0.01em;
 }
 
 .room-tagline {
   font-size: 0.85rem;
-  color: var(--wp-lavender-light);
+  color: var(--wp-text-secondary);
   font-weight: 500;
 }
 
@@ -541,8 +540,8 @@
 .meta-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8rem;
-  color: var(--wp-lavender-light);
-  background: rgba(255, 255, 255, 0.04);
+  color: var(--wp-electric-blue);
+  background: rgba(23, 105, 255, 0.08);
   padding: 0.2rem 0.5rem;
   border-radius: var(--wp-radius-sm);
   border: 1px solid var(--wp-border-subtle);
@@ -560,14 +559,14 @@
 }
 
 .meta-role-pill.host {
-  background: rgba(250, 204, 21, 0.12);
-  color: #fde047;
-  border: 1px solid rgba(250, 204, 21, 0.3);
+  background: rgba(239, 48, 56, 0.1);
+  color: var(--wp-comic-red);
+  border: 1px solid rgba(239, 48, 56, 0.2);
 }
 
 .meta-role-pill.viewer {
-  background: rgba(167, 139, 250, 0.12);
-  color: var(--wp-lavender-light);
+  background: rgba(23, 105, 255, 0.1);
+  color: var(--wp-electric-blue);
   border: 1px solid var(--wp-border-accent);
 }
 
@@ -576,8 +575,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  background: linear-gradient(145deg, rgba(32, 22, 58, 0.9) 0%, rgba(22, 15, 41, 0.95) 100%);
-  border-color: rgba(251, 113, 133, 0.25);
+  background: linear-gradient(145deg, rgba(10, 5, 12, 0.9) 0%, rgba(8, 4, 10, 0.95) 100%);
+  border-color: rgba(23, 105, 255, 0.2);
 }
 
 .invite-header {
@@ -596,7 +595,7 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   letter-spacing: -0.01em;
 }
 
@@ -618,7 +617,7 @@
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid var(--wp-border-subtle);
   border-radius: var(--wp-radius-md);
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   padding: 0.6rem 0.85rem;
   font-size: 0.82rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -628,8 +627,8 @@
 }
 
 .invite-url-input:focus {
-  border-color: var(--wp-lavender);
-  box-shadow: 0 0 0 3px var(--wp-lavender-glow);
+  border-color: var(--wp-electric-blue);
+  box-shadow: 0 0 0 3px var(--wp-electric-blue-dim);
 }
 
 .copy-button {
@@ -638,7 +637,7 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0.6rem 1.1rem;
-  background: linear-gradient(135deg, var(--wp-coral) 0%, #e11d48 100%);
+  background: linear-gradient(135deg, var(--wp-comic-red) 0%, #C02B33 100%);
   color: #ffffff;
   border: none;
   border-radius: var(--wp-radius-md);
@@ -646,15 +645,15 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px var(--wp-coral-glow);
+  box-shadow: var(--wp-shadow-button);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .copy-button:hover {
-  background: linear-gradient(135deg, var(--wp-coral-hover) 0%, #f43f5e 100%);
+  background: linear-gradient(135deg, var(--wp-comic-red-hover) 0%, #e11d48 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(251, 113, 133, 0.35);
+  box-shadow: 0 8px 22px rgba(239, 48, 56, 0.35);
 }
 
 .copy-button:active {
@@ -663,7 +662,7 @@
 
 .copy-button.copied {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 4px 14px var(--wp-emerald-glow);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
 }
 
 .button-icon {
@@ -686,7 +685,84 @@
 }
 
 .copy-feedback.error {
-  color: #fca5a5;
+  color: #ff7878;
+}
+
+/* Comic notification styles */
+.comic-notification {
+  padding: 0.6rem 0.85rem;
+  background: linear-gradient(135deg, rgba(23, 105, 255, 0.15) 0%, rgba(239, 48, 56, 0.1) 100%);
+  border: 1px solid rgba(23, 105, 255, 0.2);
+  border-radius: var(--wp-radius-md);
+  margin: 0.3rem 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--wp-text-white);
+}
+
+.comic-notification-name {
+  color: var(--wp-electric-blue);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.comic-notification-text {
+  color: var(--wp-text-white);
+}
+
+/* Participants List */
+.participants-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.participant-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--wp-border-subtle);
+  border-radius: var(--wp-radius-md);
+  margin: 0.3rem 0;
+  transition: all 0.2s ease;
+}
+
+.participant-item:hover {
+  border-color: var(--wp-border-accent);
+  background: rgba(23, 105, 255, 0.05);
+}
+
+.participant-item .participant-nickname {
+  color: var(--wp-text-white);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.participant-item .participant-role {
+  margin-left: auto;
+  padding: 0.2rem 0.5rem;
+  background: var(--wp-bg-card-subtle);
+  border-radius: var(--wp-radius-pill);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.participant-item .participant-role.host {
+  background: rgba(239, 48, 56, 0.15);
+  color: var(--wp-comic-red);
+  border: 1px solid rgba(239, 48, 56, 0.2);
+}
+
+.participant-item .participant-role.viewer {
+  background: rgba(23, 105, 255, 0.15);
+  color: var(--wp-electric-blue);
+  border: 1px solid rgba(23, 105, 255, 0.2);
 }
 
 @keyframes fadeIn {
@@ -700,52 +776,21 @@
   }
 }
 
-/* Card 3: Cozy Tips */
-.tips-card {
+/* Card 3: Recent Participants / Now Playing */
+.participants-card {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.85rem;
 }
 
-.tips-title {
+.participants-title {
   margin: 0;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--wp-lavender-light);
+  color: var(--wp-text-white);
   display: flex;
   align-items: center;
   gap: 0.4rem;
-}
-
-.tips-icon {
-  font-size: 1rem;
-}
-
-.tips-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.tips-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--wp-text-secondary);
-}
-
-.bullet-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--wp-coral);
-  margin-top: 6px;
-  flex-shrink: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -775,7 +820,7 @@
   margin: 0.5rem 0 0;
   font-size: 1.4rem;
   font-weight: 700;
-  color: var(--wp-text-cream);
+  color: var(--wp-text-white);
   letter-spacing: -0.01em;
 }
 
@@ -807,9 +852,9 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 3px solid rgba(167, 139, 250, 0.15);
-  border-top-color: var(--wp-coral);
-  border-right-color: var(--wp-lavender);
+  border: 3px solid rgba(23, 105, 255, 0.15);
+  border-top-color: var(--wp-electric-blue);
+  border-right-color: var(--wp-comic-red);
   animation: spin 1.2s linear infinite;
 }
 
@@ -834,25 +879,51 @@
   line-height: 1;
 }
 
-.action-button.primary-btn {
+/* Buttons */
+.action-button {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, var(--wp-lavender) 0%, #7c3aed 100%);
-  color: #ffffff;
-  border: none;
   border-radius: var(--wp-radius-md);
-  text-decoration: none;
   font-weight: 600;
   font-size: 0.9rem;
+  cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px var(--wp-lavender-glow);
 }
 
-.action-button.primary-btn:hover {
+.action-button.primary {
+  background: linear-gradient(135deg, var(--wp-comic-red) 0%, #C02B33 100%);
+  color: #ffffff;
+  box-shadow: var(--wp-shadow-button);
+}
+
+.action-button.primary:hover {
+  background: linear-gradient(135deg, var(--wp-comic-red-hover) 0%, #e11d48 100%);
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(167, 139, 250, 0.35);
+  box-shadow: 0 8px 24px rgba(239, 48, 56, 0.35);
+}
+
+.action-button.primary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.action-button.secondary {
+  background: linear-gradient(135deg, var(--wp-electric-blue) 0%, #0d5fff 100%);
+  color: #ffffff;
+  box-shadow: var(--wp-shadow-button);
+}
+
+.action-button.secondary:hover {
+  background: linear-gradient(135deg, #0e66ff 0%, #0a58e8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(23, 105, 255, 0.35);
+}
+
+.action-button.outline {
+  background: transparent;
+  border: 1px solid var(--wp-border-accent);
+  color: var(--wp-electric-blue);
 }
 
 /* --------------------------------------------------------------------------

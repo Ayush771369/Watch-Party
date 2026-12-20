@@ -62,6 +62,17 @@ function RoomPage() {
   const [chatInput, setChatInput] = useState('');
   const [showChatTab, setShowChatTab] = useState(true); // true = Chat, false = Participants
 
+  // Ref to track the current showChatTab state for WebSocket message handling.
+  // Using a ref avoids the stale closure issue where onmessage captures
+  // showChatTab from the initial render and doesn't update when the tab changes.
+  const showChatTabRef = useRef(true);
+  showChatTabRef.current = showChatTab;
+
+  // Unread message counter: increment only for incoming messages from other
+  // participants when the Participants tab is active. Reset when Chat tab opens.
+  // Display in the Chat tab header, capped at 99+. System notifications are not counted.
+  const [unreadCount, setUnreadCount] = useState(0); // Increment when Participants tab active
+
   // Participants state
   const [participants, setParticipants] = useState([]);
 
@@ -219,6 +230,10 @@ function RoomPage() {
       wsRef.current = ws;
       setWsStatus('connecting');
 
+      // Retrieve host secret from localStorage for room authentication
+      const storedHostSecret = localStorage.getItem(`host_secret_${roomId}`);
+      let hostSecretSent = false;
+
       ws.onopen = () => {
         if (!shouldReconnect) {
           return;
@@ -226,6 +241,15 @@ function RoomPage() {
         console.log('WebSocket connected');
         setWsStatus('connected');
         reconnectAttempts = 0;
+
+        // If we have a host secret, send it as the first message for host authentication
+        if (storedHostSecret && !hostSecretSent) {
+          hostSecretSent = true;
+          ws.send(JSON.stringify({
+            type: 'host_secret',
+            secret: storedHostSecret
+          }));
+        }
       };
 
       ws.onmessage = (event) => {
@@ -253,11 +277,15 @@ function RoomPage() {
           }
           else if (data.type === 'request_nickname') {
             // Server is asking for a nickname - show the nickname prompt
-            // This is handled by the UI, not by overriding userRole
+            // Only reset nickname state if the user hasn't already provided one.
+            // If isNicknameProvided is true, the user has already submitted a nickname
+            // and the join flow is complete; don't reset it.
             diagLog('Received nickname request from server', data);
-            setIsNicknameProvided(false);
-            setNickname('');
-            setNicknameError('');
+            if (!isNicknameProvided) {
+              setIsNicknameProvided(false);
+              setNickname('');
+              setNicknameError('');
+            }
           }
           else if (data.type === 'participant_joined') {
             // Add new participant to the list
@@ -272,11 +300,33 @@ function RoomPage() {
                 connected_at: new Date(),
               }];
             });
+            // Add system notification (do not increment unreadCount)
+            // Every received join event must append its own system notification
+            setChatMessages(prev => {
+              return [...prev, {
+                nickname: data.nickname,
+                role: 'system',
+                text: `${data.nickname} joined the room.`,
+                timestamp: new Date(),
+                isSystemNotification: true,
+              }];
+            });
             diagLog('Participant joined:', data);
           }
           else if (data.type === 'participant_left') {
             // Remove participant from the list
             setParticipants(prev => prev.filter(p => p.nickname !== data.nickname));
+            // Add system notification (do not increment unreadCount)
+            // Every received leave event must append its own system notification
+            setChatMessages(prev => {
+              return [...prev, {
+                nickname: data.nickname,
+                role: 'system',
+                text: `${data.nickname} left the room.`,
+                timestamp: new Date(),
+                isSystemNotification: true,
+              }];
+            });
             diagLog('Participant left:', data);
           }
           else if (data.type === 'chat_message') {
@@ -287,12 +337,30 @@ function RoomPage() {
               if (last && last.nickname === data.nickname && last.text === data.text) {
                 return prev;
               }
-              return [...prev, {
-                nickname: data.nickname,
-                text: data.text,
-                timestamp: data.timestamp,
-              }];
+              return [
+                ...prev,
+                {
+                  nickname: data.nickname,
+                  role: data.role,
+                  text: data.message,
+                  timestamp: data.timestamp,
+                  id: data.id || `${data.nickname}-${Date.now()}`,
+                },
+              ];
             });
+            // Increment unread count when Participants tab is active, message is from others
+            // (not own message), and it's not a system notification (join/leave).
+            // Use showChatTabRef.current instead of showChatTab to avoid stale closure
+            // from the WebSocket onmessage callback. The ref is updated whenever
+            // showChatTab changes via tab clicks.
+            if (
+              !showChatTabRef.current &&
+              data.nickname !== nickname &&
+              !data.isSystemNotification &&
+              nickname
+            ) {
+              setUnreadCount(prev => Math.min(prev + 1, 99));
+            }
             diagLog('Chat message received:', data);
           }
           else if (data.type === 'participants') {
@@ -302,7 +370,14 @@ function RoomPage() {
           }
           else if (data.type === 'chat_history') {
             // Initialize chat history on connect
-            setChatMessages(data.chat_history);
+            // Backend sends messages with data.message field
+            setChatMessages(data.messages.map((msg) => ({
+              nickname: msg.nickname,
+              role: msg.role,
+              text: msg.message,
+              timestamp: msg.timestamp,
+              id: msg.id || `${msg.nickname}-${msg.timestamp}`,
+            })));
             diagLog('Chat history loaded:', data);
           }
           else if (data.type === 'error') {
@@ -407,7 +482,7 @@ function RoomPage() {
         JSON.stringify({
           type: 'chat_message',
           nickname: nickname || 'Anonymous',
-          text: trimmed,
+          message: trimmed,
         })
       );
     }
@@ -802,14 +877,23 @@ function RoomPage() {
             <div className="sidebar-tabs">
               <button
                 className={`sidebar-tab ${showChatTab ? 'active' : ''}`}
-                onClick={() => setShowChatTab(true)}
+                onClick={() => {
+                  setShowChatTab(true);
+                  setUnreadCount(0);
+                  showChatTabRef.current = true;
+                }}
                 aria-label="Show Chat tab"
               >
-                Chat <span className="tab-count">{chatMessages.length}</span>
+                Chat <span className="tab-count">
+                  {unreadCount > 0 ? (unreadCount >= 99 ? '99+' : unreadCount) : ''}
+                </span>
               </button>
               <button
                 className={`sidebar-tab ${!showChatTab ? 'active' : ''}`}
-                onClick={() => setShowChatTab(false)}
+                onClick={() => {
+                  setShowChatTab(false);
+                  showChatTabRef.current = false;
+                }}
                 aria-label="Show Participants tab"
               >
                 Participants <span className="tab-count">{participants.length}</span>
@@ -826,11 +910,20 @@ function RoomPage() {
                       key={idx}
                       className={`chat-message ${msg.nickname === nickname ? 'my-message' : 'other-message'}`}
                     >
-                      <span className="message-nickname">{msg.nickname}:</span>
-                      <span className="message-text">{msg.text}</span>
-                      <span className="message-time">
-                        {new Date(msg.timestamp).toLocaleTimeString()}
-                      </span>
+                      {msg.isSystemNotification ? (
+                        <div className="comic-notification" role="alert" aria-live="polite">
+                          <span className="comic-notification-name">{msg.nickname}:</span>
+                          <span className="comic-notification-text">{msg.text}</span>
+                        </div>
+                      ) : (
+                        <span>
+                          <span className="message-nickname">{msg.nickname}:</span>
+                          <span className="message-text">{msg.text}</span>
+                          <span className="message-time">
+                            {new Date(msg.timestamp).toLocaleTimeString()}
+                          </span>
+                        </span>
+                      )}
                     </div>
                   ))}
                   {chatMessages.length === 0 && (

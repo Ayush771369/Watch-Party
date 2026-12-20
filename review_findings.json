@@ -1,0 +1,32 @@
+[
+  {
+    "file": "Backend/app/routers/ws.py",
+    "line": 238,
+    "summary": "Backend reads 'message' field but frontend sends 'text' field",
+    "failure_scenario": "Messages typed in the frontend chat input are rejected as 'Message cannot be empty' because data.get('message') returns None when frontend sends text field, breaking the frontend-to-backend data flow"
+  },
+  {
+    "file": "Backend/app/chat_manager.py",
+    "line": 81,
+    "summary": "Rate limiter uses id(websocket) as connection identifier",
+    "failure_scenario": "On WebSocket reconnection, the new websocket object gets a different id(), causing rate limit state to be lost and allowing more messages than the 5-per-5-second limit, undermining the per-connection rate limiting design"
+  },
+  {
+    "file": "Backend/app/routers/ws.py",
+    "line": 143,
+    "summary": "Nickname retry loop exits with nickname=None after 5 invalid attempts",
+    "failure_scenario": "User joins room without a proper nickname; messages they send have nickname=None, displaying as 'None:' on frontend, causing poor user experience and potential display issues in the chat message list"
+  },
+  {
+    "file": "Backend/app/routers/ws.py",
+    "line": 135,
+    "summary": "Role response type changed from state_sync to auth_response",
+    "failure_scenario": "Initial playback state is no longer sent on WebSocket connect; retained in latestStateRef but if connection is lost and reconnected before any playback update, client may not have latest state, causing playback desynchronization where viewer's video starts from position 0 instead of host's position"
+  },
+  {
+    "file": "Backend/app/routers/ws.py",
+    "line": 91,
+    "summary": "Chat history sent on connect changed from last 50 to up to 100 messages",
+    "failure_scenario": "New clients receive up to 100 messages instead of the previous 50, potentially causing the chat UI to display a significantly longer message list than users expect, changing the established behavior and overwhelming the chat interface"
+  }
+]
