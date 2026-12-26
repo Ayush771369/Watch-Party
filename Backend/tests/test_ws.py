@@ -8,6 +8,7 @@ to be refactored to use dependency injection for proper testing.
 
 The test for nonexistent_room passes because it doesn't need existing data.
 """
+import asyncio
 import json
 
 import pytest
@@ -662,3 +663,65 @@ def test_websocket_reconnect_same_nickname_after_disconnect(client, db_session):
             pass
     finally:
         _cleanup_test_room(room_id, video_id)
+
+
+def test_websocket_initial_sync_failure_removes_connection(client, db_session, monkeypatch):
+    """A disconnect during initial sends must not leave a stale broadcast target."""
+    from starlette.websockets import WebSocket
+    from app.routers.ws import _connections
+
+    room_id = "ws-initial-sync-failure-room"
+    video_id = "ws-initial-sync-failure-video"
+    _create_test_room(room_id, video_id, "initial-sync-failure-secret")
+    original_send_json = WebSocket.send_json
+    initial_send_failed = False
+
+    async def fail_on_initial_state(self, data, mode="text"):
+        nonlocal initial_send_failed
+        if data.get("type") == "state_sync":
+            initial_send_failed = True
+            raise WebSocketDisconnect(code=1006)
+        await original_send_json(self, data, mode)
+
+    try:
+        monkeypatch.setattr(WebSocket, "send_json", fail_on_initial_state)
+        try:
+            with client.websocket_connect(f"/ws/{room_id}"):
+                pass
+        except WebSocketDisconnect:
+            pass
+
+        assert initial_send_failed
+        assert room_id not in _connections
+    finally:
+        _connections.pop(room_id, None)
+        _cleanup_test_room(room_id, video_id)
+
+
+def test_broadcast_removes_socket_after_send_failure():
+    """A failed socket is pruned while healthy room connections still receive broadcasts."""
+    from app.routers.ws import _broadcast_json, _connections
+
+    room_id = "ws-broadcast-failed-send-room"
+
+    class FailedSocket:
+        async def send_text(self, _payload):
+            raise WebSocketDisconnect(code=1006)
+
+    class HealthySocket:
+        def __init__(self):
+            self.payloads = []
+
+        async def send_text(self, payload):
+            self.payloads.append(payload)
+
+    failed_socket = FailedSocket()
+    healthy_socket = HealthySocket()
+    _connections[room_id] = {failed_socket, healthy_socket}
+    try:
+        asyncio.run(_broadcast_json(room_id, {"type": "state_sync"}))
+
+        assert _connections[room_id] == {healthy_socket}
+        assert json.loads(healthy_socket.payloads[0]) == {"type": "state_sync"}
+    finally:
+        _connections.pop(room_id, None)

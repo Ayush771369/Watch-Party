@@ -52,21 +52,35 @@ def _normalize_nickname(nickname: str) -> str:
     return nickname.strip().lower()
 
 
+def _discard_connection(room_id: str, websocket: WebSocket) -> None:
+    connections = _connections.get(room_id)
+    if connections is None:
+        return
+
+    connections.discard(websocket)
+    if not connections:
+        _connections.pop(room_id, None)
+
+
 async def _broadcast_json(room_id: str, message: dict, exclude_ws: Optional[WebSocket] = None):
     """Broadcast a JSON message to all WebSocket connections in a room."""
     payload = json.dumps(message)
-    for ws in _connections.get(room_id, set()):
-        if ws != exclude_ws:
-            try:
-                await ws.send_text(payload)
-            except Exception:
-                pass
+    for ws in tuple(_connections.get(room_id, set())):
+        if ws is exclude_ws:
+            continue
+        try:
+            await ws.send_text(payload)
+        except (WebSocketDisconnect, OSError, RuntimeError):
+            logger.debug("Removing WebSocket after failed send in room %s", room_id, exc_info=True)
+            _discard_connection(room_id, ws)
 
 
 @router.websocket("/ws/{room_id}")
 async def room_websocket(websocket: WebSocket, room_id: str):
     # --- short-lived Session for initial room lookup and state sync ---
     db: Session = SessionLocal()
+    connection_registered = False
+    initial_sync_complete = False
     try:
         # --- verify room exists before accepting ---
         room = db.query(Room).filter(Room.room_id == room_id).first()
@@ -80,6 +94,7 @@ async def room_websocket(websocket: WebSocket, room_id: str):
         if room_id not in _connections:
             _connections[room_id] = set()
         _connections[room_id].add(websocket)
+        connection_registered = True
 
         # --- initialize room data if needed ---
         room_data = _get_room_data(room_id)
@@ -98,8 +113,11 @@ async def room_websocket(websocket: WebSocket, room_id: str):
             "type": "chat_history",
             "messages": chat_room.get_history(),
         })
+        initial_sync_complete = True
     finally:
         db.close()  # Return connection to pool BEFORE receive loop
+        if connection_registered and not initial_sync_complete:
+            _discard_connection(room_id, websocket)
 
     # ==================================----------------------
     # === WebSocket receive loop begins now, with NO active DB connection ===
@@ -378,10 +396,7 @@ async def room_websocket(websocket: WebSocket, room_id: str):
         # Remove this connection from the room's active set on any exit
         # (disconnect, exception, clean return, or WebSocketDisconnect).
         # discard() removes only this socket; other active connections are untouched.
-        if room_id in _connections:
-            _connections[room_id].discard(websocket)
-            if not _connections[room_id]:
-                _connections.pop(room_id, None)
+        _discard_connection(room_id, websocket)
 
         # Clean up this connection's nickname and participant registration.
         # Only entries belonging to this exact WebSocket are removed; other
