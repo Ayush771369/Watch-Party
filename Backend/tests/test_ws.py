@@ -245,40 +245,184 @@ def test_websocket_nickname_duplicate_rejected(client, db_session):
 
     _create_test_room(room_id, video_id, host_secret)
     try:
-        # First client registers "Alice" successfully; the nickname stays in
-        # _room_data after disconnect (no participant cleanup in this task).
         try:
             with client.websocket_connect(f"/ws/{room_id}") as ws1:
                 _authenticate_host(ws1, room_id, host_secret)
                 ws1.receive_json()  # request_nickname
                 ws1.send_text(json.dumps({"type": "nickname", "nickname": "Alice"}))
+                participants = ws1.receive_json()
+                assert participants["type"] == "participants"
                 accepted = ws1.receive_json()
                 assert accepted["type"] == "nickname_accepted"
-        except WebSocketDisconnect:
-            pass
-
-        # Second client attempts the same nickname -> duplicate rejection.
-        try:
-            with client.websocket_connect(f"/ws/{room_id}") as ws2:
-                _authenticate_host(ws2, room_id, host_secret)
-                ws2.receive_json()  # request_nickname
-                ws2.send_text(json.dumps({"type": "nickname", "nickname": "Alice"}))
-                rejection = ws2.receive_json()
-                assert rejection["type"] == "nickname_error"
-                assert "already taken" in rejection["message"]
+                # Keep Alice connected while the second client tests uniqueness.
+                with client.websocket_connect(f"/ws/{room_id}") as ws2:
+                    _authenticate_host(ws2, room_id, host_secret)
+                    ws2.receive_json()  # request_nickname
+                    ws2.send_text(json.dumps({"type": "nickname", "nickname": "Alice"}))
+                    rejection = ws2.receive_json()
+                    assert rejection["type"] == "nickname_error"
+                    assert "already taken" in rejection["message"]
         except WebSocketDisconnect:
             pass
     finally:
         _cleanup_test_room(room_id, video_id)
 
 
+def test_websocket_nickname_attempts_exhausted_close_connection(client, db_session):
+    """Exhausting nickname retries sends a terminal error and closes the socket."""
+    room_id = "ws-nick-retries-room"
+    video_id = "ws-nick-retries-video"
+    host_secret = "nick-retries-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    exhaustion_verified = False
+    try:
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as first:
+                _authenticate_host(first, room_id, host_secret)
+                first.receive_json()  # request_nickname
+                first.send_text(json.dumps({"type": "nickname", "nickname": "Taken"}))
+                assert first.receive_json()["type"] == "participants"
+                assert first.receive_json()["type"] == "nickname_accepted"
+
+                with client.websocket_connect(f"/ws/{room_id}") as second:
+                    _authenticate_host(second, room_id, host_secret)
+                    for attempt in range(5):
+                        assert second.receive_json()["type"] == "request_nickname"
+                        second.send_text(json.dumps({"type": "nickname", "nickname": "Taken"}))
+                        rejection = second.receive_json()
+                        assert rejection["type"] == "nickname_error"
+                        assert "already taken" in rejection["message"]
+
+                        if attempt == 4:
+                            terminal_error = second.receive_json()
+                            assert terminal_error["type"] == "nickname_error"
+                            assert "5 attempts" in terminal_error["message"]
+                            with pytest.raises(WebSocketDisconnect) as exc_info:
+                                second.receive_json()
+                            assert exc_info.value.code == 4005
+                            exhaustion_verified = True
+        except WebSocketDisconnect:
+            assert exhaustion_verified
+    finally:
+        _cleanup_test_room(room_id, video_id)
+
+
 def _register_nickname(ws, nickname: str) -> None:
-    """Complete the nickname handshake: consume request_nickname, send nickname, expect acceptance."""
+    """Complete the nickname handshake and consume its direct responses."""
     ws.receive_json()  # request_nickname
     ws.send_text(json.dumps({"type": "nickname", "nickname": nickname}))
+    participants = ws.receive_json()
+    assert participants["type"] == "participants"
     accepted = ws.receive_json()
     assert accepted["type"] == "nickname_accepted"
     assert accepted["nickname"] == nickname
+
+
+def test_websocket_playback_updates_persist_and_broadcast(client, db_session, monkeypatch):
+    """Host playback updates persist and sync to another registered client."""
+    from app.database import SessionLocal
+    from sqlalchemy.exc import SQLAlchemyError
+
+    room_id = "ws-playback-sync-room"
+    video_id = "ws-playback-sync-video"
+    host_secret = "playback-sync-secret"
+
+    _create_test_room(room_id, video_id, host_secret)
+    playback_verified = False
+    try:
+        try:
+            with client.websocket_connect(f"/ws/{room_id}") as host:
+                _authenticate_host(host, room_id, host_secret)
+                _register_nickname(host, "Host")
+
+                with client.websocket_connect(f"/ws/{room_id}") as viewer:
+                    initial_state = viewer.receive_json()
+                    assert initial_state["type"] == "state_sync"
+                    assert initial_state["playback_position_seconds"] == 0
+                    assert initial_state["is_playing"] is False
+                    viewer.receive_json()  # chat_history
+                    viewer.send_text(json.dumps({}))
+                    assert viewer.receive_json()["type"] == "auth_response"
+                    _register_nickname(viewer, "Viewer")
+                    assert host.receive_json()["type"] == "participant_joined"
+
+                    with client.websocket_connect(f"/ws/{room_id}") as second_host:
+                        _authenticate_host(second_host, room_id, host_secret)
+                        _register_nickname(second_host, "SecondHost")
+                        assert host.receive_json()["type"] == "participant_joined"
+                        assert viewer.receive_json()["type"] == "participant_joined"
+
+                        host.send_text(json.dumps({
+                            "type": "playback_update",
+                            "action": "resume",
+                            "playback_position_seconds": 4.0,
+                        }))
+                        assert host.receive_json()["type"] == "error"
+
+                        host.send_text(json.dumps({
+                            "type": "playback_update",
+                            "action": "seek",
+                            "playback_position_seconds": -1.0,
+                        }))
+                        assert host.receive_json()["type"] == "error"
+
+                        class FailingPlaybackSession:
+                            def query(self, *_args):
+                                raise SQLAlchemyError("simulated persistence failure")
+
+                            def rollback(self):
+                                pass
+
+                            def close(self):
+                                pass
+
+                        with monkeypatch.context() as patch_context:
+                            patch_context.setattr(
+                                "app.routers.ws.SessionLocal",
+                                lambda: FailingPlaybackSession(),
+                            )
+                            host.send_text(json.dumps({
+                                "type": "playback_update",
+                                "action": "seek",
+                                "playback_position_seconds": 8.0,
+                            }))
+                            persistence_error = host.receive_json()
+                            assert persistence_error["type"] == "error"
+                            assert "could not be saved" in persistence_error["message"]
+
+                        for action, position, is_playing in (
+                            ("play", 12.5, True),
+                            ("seek", 24.0, True),
+                            ("pause", 24.0, False),
+                        ):
+                            sender = host if action == "play" else second_host
+                            other_host = second_host if sender is host else host
+                            sender.send_text(json.dumps({
+                                "type": "playback_update",
+                                "action": action,
+                                "playback_position_seconds": position,
+                            }))
+                            synchronized = viewer.receive_json()
+                            assert synchronized["type"] == "state_sync"
+                            assert synchronized["playback_position_seconds"] == position
+                            assert synchronized["is_playing"] is is_playing
+                            assert other_host.receive_json() == synchronized
+
+                            db = SessionLocal()
+                            try:
+                                stored = db.query(RoomState).filter(
+                                    RoomState.room_id == room_id
+                                ).one()
+                                assert stored.playback_position_seconds == position
+                                assert stored.is_playing is is_playing
+                            finally:
+                                db.close()
+                        playback_verified = True
+        except WebSocketDisconnect:
+            assert playback_verified
+    finally:
+        _cleanup_test_room(room_id, video_id)
 
 
 def _room_data_for(room_id: str):

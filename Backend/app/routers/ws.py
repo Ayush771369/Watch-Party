@@ -1,8 +1,12 @@
 import json
+import logging
 from datetime import datetime
+from math import isfinite
 from typing import Optional, Set
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect  # type: ignore
+from pydantic import ValidationError  # type: ignore
+from sqlalchemy.exc import SQLAlchemyError  # type: ignore
 from sqlalchemy.orm import Session  # type: ignore
 
 from app.database import SessionLocal
@@ -20,6 +24,7 @@ from app.chat_manager import (
 
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # Active WebSocket connections grouped by room_id
 _connections: dict[str, set[WebSocket]] = {}
@@ -215,9 +220,9 @@ async def room_websocket(websocket: WebSocket, room_id: str):
                 "type": "participant_joined",
                 "nickname": nickname,
                 "role": role,
-            })
+            }, exclude_ws=websocket)
 
-            # Broadcast updated participants list to all clients (including sender)
+            # Send the current participant list to the newly registered client.
             await websocket.send_json({
                 "type": "participants",
                 "participants": room_data["participants"],
@@ -228,6 +233,17 @@ async def room_websocket(websocket: WebSocket, room_id: str):
                 "type": "nickname_accepted",
                 "nickname": nickname,
             })
+
+        if nickname is None:
+            await websocket.send_json({
+                "type": "nickname_error",
+                "message": "Nickname registration failed after 5 attempts. Reconnecting; please try again.",
+            })
+            await websocket.close(
+                code=4005,
+                reason="Nickname registration attempts exhausted",
+            )
+            return
 
         # --- process playback update and chat messages ---
         while True:
@@ -297,9 +313,6 @@ async def room_websocket(websocket: WebSocket, room_id: str):
 
             # Handle playback_update messages
             if data.get("type") == "playback_update":
-                action = data.get("action")
-                position = data.get("playback_position_seconds")
-
                 # Only host can control playback - verify role
                 if role != "host":
                     # Send error to client, but don't break the connection
@@ -309,42 +322,58 @@ async def room_websocket(websocket: WebSocket, room_id: str):
                     })
                     continue
 
-                if action and position is not None and state is not None:
-                    # Update in-memory state first
-                    if action == "play":
-                        state.is_playing = True
-                        state.playback_position_seconds = float(position)
-                    elif action == "pause":
-                        state.is_playing = False
-                        state.playback_position_seconds = float(position)
-                    elif action == "seek":
-                        state.playback_position_seconds = float(position)
-                    state.last_updated_at = datetime.utcnow()
+                try:
+                    update = PlaybackUpdate.model_validate(data)
+                except ValidationError:
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": "Invalid playback update. Provide a play, pause, or seek action and a finite non-negative position.",
+                    })
+                    continue
 
-                    # Persist to database using a short-lived Session
-                    commit_db: Session = SessionLocal()
-                    try:
-                        # Re-fetch current state from DB and apply changes
-                        db_state = commit_db.query(RoomState).filter(
-                            RoomState.room_id == room_id
-                        ).first()
-                        if db_state is not None:
-                            db_state.is_playing = state.is_playing
-                            db_state.playback_position_seconds = state.playback_position_seconds
-                            db_state.last_updated_at = state.last_updated_at
-                            commit_db.commit()
-                    except Exception:
-                        commit_db.rollback()
-                    finally:
-                        commit_db.close()
+                if not isfinite(update.playback_position_seconds):
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": "Playback position must be finite.",
+                    })
+                    continue
 
-                    # Broadcast updated state to all other clients
+                commit_db: Session = SessionLocal()
+                try:
+                    db_state = commit_db.query(RoomState).filter(
+                        RoomState.room_id == room_id
+                    ).with_for_update().first()
+                    if db_state is None:
+                        await websocket.send_json({
+                            "type": "error",
+                            "message": "Playback state was not found for this room.",
+                        })
+                        continue
+
+                    if update.action == "play":
+                        db_state.is_playing = True
+                    elif update.action == "pause":
+                        db_state.is_playing = False
+                    db_state.playback_position_seconds = update.playback_position_seconds
+                    db_state.last_updated_at = datetime.utcnow()
                     broadcast = {
                         "type": "state_sync",
-                        "playback_position_seconds": state.playback_position_seconds,
-                        "is_playing": state.is_playing,
+                        "playback_position_seconds": db_state.playback_position_seconds,
+                        "is_playing": db_state.is_playing,
                     }
-                    await _broadcast_json(room_id, broadcast, exclude_ws=websocket)
+                    commit_db.commit()
+                except SQLAlchemyError:
+                    commit_db.rollback()
+                    logger.exception("Failed to persist playback update for room %s", room_id)
+                    await websocket.send_json({
+                        "type": "error",
+                        "message": "Playback update could not be saved.",
+                    })
+                    continue
+                finally:
+                    commit_db.close()
+
+                await _broadcast_json(room_id, broadcast, exclude_ws=websocket)
     finally:
         # Remove this connection from the room's active set on any exit
         # (disconnect, exception, clean return, or WebSocketDisconnect).

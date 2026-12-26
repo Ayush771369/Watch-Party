@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel  # type: ignore
+from pydantic import BaseModel, Field  # type: ignore
 
 
 # --- Video Schemas ---
@@ -43,5 +44,5 @@ class RoomResponse(BaseModel):
 
 class PlaybackUpdate(BaseModel):
     """Message sent over WebSocket to sync playback state."""
-    action: str  # "play", "pause", "seek"
-    playback_position_seconds: float
+    action: Literal["play", "pause", "seek"]
+    playback_position_seconds: float = Field(ge=0, allow_inf_nan=False)
