@@ -19,12 +19,15 @@ Backend/
 │   ├── main.py              # FastAPI app entry point
 │   ├── config.py            # Configuration (upload dir, allowed types, limits)
 │   ├── database.py          # SQLAlchemy setup
+│   ├── celery_app.py        # Redis-backed Celery configuration
+│   ├── video_tasks.py       # Background upload processing
 │   ├── storage.py           # ID generation and storage utilities
 │   ├── schemas.py           # Pydantic request/response models
 │   ├── models/
 │   │   ├── __init__.py
 │   │   ├── video.py         # Video database model
-│   │   └── room.py          # Room and RoomState models
+│   │   ├── room.py          # Room and RoomState models
+│   │   └── upload_job.py    # Persistent upload processing state
 │   └── routers/
 │       ├── __init__.py
 │       ├── upload.py        # POST /videos/upload
@@ -50,6 +53,20 @@ uvicorn app.main:app --reload
 
 The server starts at `http://localhost:8000`
 
+3. Start Redis and a separate video worker (in another terminal):
+```bash
+celery -A app.celery_app:celery_app worker --loglevel=INFO
+```
+
+On Windows development machines, use Celery's single-process pool:
+```bash
+celery -A app.celery_app:celery_app worker --pool=solo --loglevel=INFO
+```
+
+Set `REDIS_URL` for the broker. The API process and worker must share the same database and uploaded-file storage. Production Redis should have persistence enabled.
+
+For production, configure `DATABASE_URL` to a shared PostgreSQL database (the backend accepts `postgres://`, `postgresql://`, or `postgresql+psycopg://` URLs) and `UPLOAD_DIR` to a persistent shared volume mounted at the same path for both the API and worker. The defaults use local SQLite and `uploads/`, suitable only when both processes share the same persistent filesystem. The API still receives the full multipart upload synchronously, so a reverse proxy's upload-size and request-duration limits also apply.
+
 ## API Endpoints
 
 ### 1. Upload Video
@@ -62,11 +79,12 @@ Upload a video file to create a new video resource.
 - Content-Type: `multipart/form-data`
 - Body: `file` (UploadFile)
 
-**Response:** `201 Created`
+**Response:** `202 Accepted`
 ```json
 {
-  "video_id": "a1b2c3d4e5f6...",
-  "filename": "movie.mp4"
+  "job_id": "a1b2c3d4e5f6...",
+  "filename": "movie.mp4",
+  "status": "queued"
 }
 ```
 
@@ -83,7 +101,17 @@ curl -X POST http://localhost:8000/videos/upload \
 - video/quicktime (.mov)
 - video/x-msvideo (.avi)
 
-Uploaded videos are converted to MP4 with H.264 video and AAC audio for browser playback. The original filename is preserved in the API response.
+Uploaded videos are stored as MP4 with H.264 video and AAC audio for browser playback. If FFprobe finds H.264 video with `yuv420p` and AAC audio, the backend remuxes the streams without re-encoding; otherwise it transcodes them. The original filename is preserved in the API response.
+
+The remux fast path requires `ffprobe` on `PATH` or an `FFPROBE_BINARY` environment variable pointing to it. If FFprobe is unavailable, the backend logs a warning and falls back to transcoding.
+
+After the file is received, processing runs in a Redis-backed Celery worker. The upload request returns immediately with a job ID; the client checks its state using:
+
+**GET** `/videos/upload/{job_id}`
+
+The status response reports `queued`, `processing`, `completed`, or `failed`. A completed response includes `video_id`; a failed response includes an error message.
+
+The worker avoids HTTP request timeouts during remuxing/transcoding. The file transfer itself is still a normal multipart HTTP request, so very large uploads can still hit proxy limits; eliminating those requires direct-to-object-storage uploads.
 
 ---
 

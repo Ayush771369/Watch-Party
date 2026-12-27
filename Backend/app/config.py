@@ -1,7 +1,8 @@
+import os
 from pathlib import Path
 
 # Base directory for all uploaded videos
-UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "uploads"))
 
 # Allowed video MIME types
 ALLOWED_CONTENT_TYPES = {

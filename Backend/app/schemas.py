@@ -6,9 +6,18 @@ from pydantic import BaseModel, Field  # type: ignore
 
 # --- Video Schemas ---
 
-class UploadResponse(BaseModel):
-    video_id: str
+class UploadAcceptedResponse(BaseModel):
+    job_id: str
     filename: str
+    status: Literal["queued"]
+
+
+class UploadJobStatusResponse(BaseModel):
+    job_id: str
+    filename: str
+    status: Literal["queued", "processing", "completed", "failed"]
+    video_id: str | None = None
+    error: str | None = None
 
 
 # --- Room Schemas ---

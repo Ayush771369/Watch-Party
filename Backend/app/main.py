@@ -3,7 +3,7 @@ from fastapi import FastAPI  # type: ignore
 from fastapi.middleware.cors import CORSMiddleware  # type: ignore
 
 from app.database import Base, engine
-from app.models import Video, Room, RoomState  # noqa: F401
+from app.models import UploadJob, Video, Room, RoomState  # noqa: F401
 from app.routers import upload
 from app.routers import room
 from app.routers import ws

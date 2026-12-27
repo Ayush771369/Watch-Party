@@ -1,3 +1,4 @@
+import logging
 import uuid
 from pathlib import Path
 
@@ -5,6 +6,8 @@ from sqlalchemy.orm import Session #type: ignore
 
 from app.config import UPLOAD_DIR
 from app.models.video import Video
+
+logger = logging.getLogger(__name__)
 
 
 def init_upload_dir() -> None:
@@ -18,6 +21,14 @@ def generate_video_id() -> str:
 
 def generate_room_id() -> str:
     return uuid.uuid4().hex
+
+
+def remove_upload_artifacts(*paths: Path) -> None:
+    for path in paths:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Failed to remove upload artifact %s", path)
 
 
 def save_video_record(db: Session, video_id: str, original_filename: str, file_path: Path, file_size: int) -> Video:
