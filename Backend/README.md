@@ -83,6 +83,8 @@ curl -X POST http://localhost:8000/videos/upload \
 - video/quicktime (.mov)
 - video/x-msvideo (.avi)
 
+Uploaded videos are converted to MP4 with H.264 video and AAC audio for browser playback. The original filename is preserved in the API response.
+
 ---
 
 ### 2. Create Room
